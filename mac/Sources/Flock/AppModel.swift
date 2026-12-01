@@ -1,5 +1,5 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import Foundation
 import Observation
 import SwiftUI
@@ -29,15 +29,15 @@ final class AppModel {
     // What the agents are doing
     var threads: [AgentThread] = []
     var views: [String: TranscriptView] = [:]
-    /// Threads Bullpen started that discovery hasn't found on disk yet.
+    /// Threads Flock started that discovery hasn't found on disk yet.
     var pending: [String: AgentThread] = [:]
-    /// Messages sent from Bullpen that the agent's log doesn't show yet, and run errors.
+    /// Messages sent from Flock that the agent's log doesn't show yet, and run errors.
     var echo: [String: [ChatItem]] = [:]
     var loaded = false
 
     // Persisted
     var data: StoreData
-    var settings: BullpenCore.Settings {
+    var settings: FlockCore.Settings {
         get { data.settings }
         set { data.settings = newValue; save(); applySettings() }
     }
@@ -61,7 +61,7 @@ final class AppModel {
 
     // Machinery
     @ObservationIgnored let demo: Bool
-    @ObservationIgnored private let queue = DispatchQueue(label: "bullpen.monitor", qos: .utility)
+    @ObservationIgnored private let queue = DispatchQueue(label: "flock.monitor", qos: .utility)
     @ObservationIgnored private var monitor: Monitor
     @ObservationIgnored let runs: Runs
     @ObservationIgnored private var timer: Timer?
@@ -71,7 +71,7 @@ final class AppModel {
     @ObservationIgnored let summarizer = Summarizer()
     @ObservationIgnored var notifier: Notifier?
     @ObservationIgnored var clock: () -> Date = Date.init
-    /// Bullpen runs by thread id, for the stop button and the typing line.
+    /// Flock runs by thread id, for the stop button and the typing line.
     var active: [String: Runs.Run] = [:]
     /// Which CLIs are on this Mac. Checked at launch and when the new-message sheet opens.
     var installed: Set<Provider> = []
@@ -129,11 +129,11 @@ final class AppModel {
         let found = Set(list.map(\.id))
         for id in pending.keys where found.contains(id) { pending[id] = nil }
         for (id, t) in pending where !found.contains(id) { list.append(t) }
-        // A Bullpen run counts as working until its process exits, whatever the log says yet.
+        // A Flock run counts as working until its process exits, whatever the log says yet.
         for i in list.indices where active[list[i].id] != nil {
             list[i].state = list[i].state == .needsYou ? .needsYou : .working
             list[i].live = true
-            list[i].host = .bullpen
+            list[i].host = .flock
         }
         list.sort { $0.updated > $1.updated }
         let before = Dictionary(uniqueKeysWithValues: threads.map { ($0.id, $0.state) })
@@ -372,13 +372,13 @@ final class AppModel {
     }
 
     enum SendBlock: Equatable {
-        case liveElsewhere(BullpenCore.Host)
+        case liveElsewhere(FlockCore.Host)
         case working
         case notInstalled
     }
 
     func sendBlock(_ t: AgentThread) -> SendBlock? {
-        if active[t.id] != nil || (t.state == .working && t.host == .bullpen) { return .working }
+        if active[t.id] != nil || (t.state == .working && t.host == .flock) { return .working }
         if t.live && (t.host == .terminal || t.host == .editor) { return .liveElsewhere(t.host) }
         if t.state == .working { return .working }
         if !installed.contains(t.provider) { return .notInstalled }
@@ -425,7 +425,7 @@ final class AppModel {
         var t = AgentThread(provider: r.provider, sessionId: sid ?? "", title: Monitor.cleanTitle(body), cwd: r.folder, created: now, updated: now)
         t.state = .working
         t.live = true
-        t.host = .bullpen
+        t.host = .flock
         t.model = r.model.isEmpty ? nil : r.model
         t.preview = "You: " + Monitor.cleanTitle(body)
         pending[key] = t

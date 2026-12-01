@@ -1,4 +1,4 @@
-import BullpenCore
+import FlockCore
 import SwiftUI
 
 /// An action on one message. The same list fills the hover toolbar, the right-click menu and the VoiceOver actions,
@@ -185,12 +185,12 @@ struct DMHeader: View {
             Spacer(minLength: 8)
             if model.active[t.id] != nil {
                 Button { model.stop(t.id) } label: { Label("Stop", systemImage: "stop.fill") }
-                    .buttonStyle(BPButton(kind: .danger, compact: true))
+                    .buttonStyle(FlockButton(kind: .danger, compact: true))
                     .help("Stop this run. The session stays and you can message it again.")
             }
             IconButton(symbol: model.data.starred.contains(t.id) ? "star.fill" : "star",
                        label: model.data.starred.contains(t.id) ? "Unstar" : "Star") { model.toggle(\.starred, t.id) }
-            IconButton(symbol: "terminal", label: t.live && t.host != .bullpen ? "Switch to it" : "Open in Terminal") {
+            IconButton(symbol: "terminal", label: t.live && t.host != .flock ? "Switch to it" : "Open in Terminal") {
                 model.flash(Actions.openInTerminal(t))
             }
             IconButton(symbol: "info.circle", label: "Agent details") { model.profile = t.id }
@@ -207,7 +207,7 @@ struct DMHeader: View {
         switch (t.live, t.host) {
         case (true, .terminal): parts.append("open in a terminal")
         case (true, .editor): parts.append("open in an editor")
-        case (true, .bullpen): parts.append("running from Bullpen")
+        case (true, .flock): parts.append("running from Flock")
         default: break
         }
         return parts.joined(separator: " · ")
@@ -272,7 +272,7 @@ struct ChatList: View {
                     HStack {
                         Spacer()
                         Button("Load earlier messages") { model.loadEarlier(t.id) }
-                            .buttonStyle(BPButton(compact: true))
+                            .buttonStyle(FlockButton(compact: true))
                         Spacer()
                     }
                     .padding(.vertical, 14)
@@ -357,8 +357,8 @@ struct DMIntro: View {
             Text(t.title).font(Typeface.lato(22, .black)).foregroundStyle(Palette.text)
             Text(intro).font(Typeface.message).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button("View details") { model.profile = t.id }.buttonStyle(BPButton(compact: true))
-                Button("Open in \(Actions.editorName)") { Actions.openInEditor(t.projectPath) }.buttonStyle(BPButton(compact: true))
+                Button("View details") { model.profile = t.id }.buttonStyle(FlockButton(compact: true))
+                Button("Open in \(Actions.editorName)") { Actions.openInEditor(t.projectPath) }.buttonStyle(FlockButton(compact: true))
             }
             .padding(.top, 4)
         }
@@ -369,7 +369,7 @@ struct DMIntro: View {
 
     private var intro: String {
         let started = t.created.formatted(date: .abbreviated, time: .shortened)
-        let origin = model.data.managed[t.id] != nil ? "You started this \(t.provider.name) session from Bullpen" : "This \(t.provider.name) session started outside Bullpen"
+        let origin = model.data.managed[t.id] != nil ? "You started this \(t.provider.name) session from Flock" : "This \(t.provider.name) session started outside Flock"
         return "\(origin) on \(started), in \(t.projectPath.replacingOccurrences(of: NSHomeDirectory(), with: "~")). Everything it said and did is here."
     }
 }
@@ -393,8 +393,11 @@ struct EmptyState: View {
 }
 
 extension View {
-    @ViewBuilder func bottomAnchored() -> some View {
-        if #available(macOS 15, *) {
+    /// Pass `false` to start at the top, as a thread with no replies does: it opens on the parent post.
+    @ViewBuilder func bottomAnchored(_ on: Bool = true) -> some View {
+        if !on {
+            self.defaultScrollAnchor(.top)
+        } else if #available(macOS 15, *) {
             self.defaultScrollAnchor(.bottom).defaultScrollAnchor(.bottom, for: .sizeChanges)
         } else {
             self.defaultScrollAnchor(.bottom)
@@ -404,7 +407,7 @@ extension View {
 
 // MARK: Composer
 
-/// The composer, or, when Bullpen can't message the agent, the reason and the way to reach it instead.
+/// The composer, or, when Flock can't message the agent, the reason and the way to reach it instead.
 struct ComposerArea: View {
     @Bindable var model: AppModel
     var thread: AgentThread
@@ -416,11 +419,11 @@ struct ComposerArea: View {
             switch model.sendBlock(t) {
             case .liveElsewhere(let host):
                 Notice(symbol: host == .editor ? "macwindow" : "terminal",
-                       text: "This session is open in \(host == .editor ? "your editor" : "a terminal"). Bullpen won't type into a session you have open, so answer it there.",
+                       text: "This session is open in \(host == .editor ? "your editor" : "a terminal"). Flock won't type into a session you have open, so answer it there.",
                        action: host == .editor ? "Switch to it" : "Open in Terminal") { model.flash(Actions.openInTerminal(t)) }
             case .notInstalled:
                 Notice(symbol: "exclamationmark.triangle",
-                       text: "Bullpen can't find the \(t.provider.executable) command, so it can't message this agent. Install it, or check it's on your PATH.",
+                       text: "Flock can't find the \(t.provider.executable) command, so it can't message this agent. Install it, or check it's on your PATH.",
                        action: "Copy resume command") { Actions.copy(t.resumeCommand); model.flash("Copied") }
             case .working, nil:
                 Composer(text: Binding(get: { model.data.drafts[key] ?? "" }, set: { model.data.drafts[key] = $0.isEmpty ? nil : $0 }),
@@ -463,7 +466,7 @@ struct Notice: View {
             Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Palette.muted)
             Text(text).font(Typeface.small).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            Button(action, action: perform).buttonStyle(BPButton(compact: true))
+            Button(action, action: perform).buttonStyle(FlockButton(compact: true))
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.surface))
@@ -524,7 +527,7 @@ struct Composer: View {
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
-                    .help("What the agent may do when you message it from Bullpen")
+                    .help("What the agent may do when you message it from Flock")
                 }
                 Spacer()
                 Text(hint)

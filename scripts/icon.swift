@@ -1,10 +1,10 @@
-// Draws Bullpen's app icon: an aubergine tile holding one message card, with three agents' avatar
+// Draws Flock's app icon: an aubergine tile holding one message card, with three agents' avatar
 // squares (Claude rust, Codex charcoal, Copilot indigo) lined up like a channel's messages.
 // Usage: swift scripts/icon.swift out.png [size]
 import AppKit
 
 let args = CommandLine.arguments
-let out = args.count > 1 ? args[1] : "Bullpen-1024.png"
+let out = args.count > 1 ? args[1] : "Flock-1024.png"
 let size = args.count > 2 ? CGFloat(Double(args[2]) ?? 1024) : 1024
 let s = size / 1024
 

@@ -1,4 +1,4 @@
-import BullpenCore
+import FlockCore
 import SwiftUI
 
 /// Slack's right-hand thread pane. Replying here resumes the agent with your note and posts its answer back into the thread.
@@ -29,10 +29,10 @@ struct ThreadPane: View {
                             Button { model.approve(post.id) } label: {
                                 Label(post.status == .approved ? post.closedLabel : post.closeLabel, systemImage: "checkmark")
                             }
-                            .buttonStyle(BPButton(kind: post.status == .approved || post.kind != .finished ? .secondary : .primary, compact: true))
+                            .buttonStyle(FlockButton(kind: post.status == .approved || post.kind != .finished ? .secondary : .primary, compact: true))
                             if !post.files.isEmpty {
                                 Button("Show changes") { Task { model.changes = await Changes.load(for: post) } }
-                                    .buttonStyle(BPButton(compact: true))
+                                    .buttonStyle(FlockButton(compact: true))
                             }
                         }
                         .padding(.leading, 20 + Metrics.avatar + 8)
@@ -72,7 +72,7 @@ struct ThreadPane: View {
                         Color.clear.frame(height: 8)
                     }
                 }
-                .bottomAnchored()
+                .bottomAnchored(!post.replies.isEmpty)
                 .id(postId)
                 if let t {
                     ComposerArea(model: model, thread: t, replyTo: post.id)

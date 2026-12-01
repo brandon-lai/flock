@@ -27,14 +27,14 @@ public enum AgentState: String, Codable, Sendable, Hashable {
     case working, needsYou, idle, failed
 }
 
-/// Where the session is attached, which decides whether Bullpen may write to it.
+/// Where the session is attached, which decides whether Flock may write to it.
 public enum Host: String, Codable, Sendable, Hashable {
-    /// An interactive terminal session. Bullpen never writes into one; it brings the terminal forward.
+    /// An interactive terminal session. Flock never writes into one; it brings the terminal forward.
     case terminal
     /// An editor extension (VS Code). Same rule as a terminal.
     case editor
-    /// A headless run Bullpen started.
-    case bullpen
+    /// A headless run Flock started.
+    case flock
     /// Not attached to anything: safe to resume headlessly.
     case none
 }
@@ -115,7 +115,7 @@ public struct AgentThread: Identifiable, Codable, Sendable, Hashable {
 
     public static func key(_ provider: Provider, _ session: String) -> String { "\(provider.rawValue):\(session)" }
 
-    /// Bullpen can send a message here without stepping on a person typing into the same session.
+    /// Flock can send a message here without stepping on a person typing into the same session.
     public var acceptsMessages: Bool { !(live && (host == .terminal || host == .editor)) && state != .working }
 
     public var resumeCommand: String {

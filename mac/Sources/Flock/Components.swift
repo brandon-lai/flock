@@ -1,5 +1,5 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import SwiftUI
 
 // MARK: Avatars
@@ -217,7 +217,7 @@ struct DayGroup<Item>: Identifiable {
 
 // MARK: Markdown
 
-/// Agents write Markdown. Blocks come from BullpenCore; inline styling from AttributedString.
+/// Agents write Markdown. Blocks come from FlockCore; inline styling from AttributedString.
 struct MarkdownText: View {
     var text: String
     var limit: Int? = nil

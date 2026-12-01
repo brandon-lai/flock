@@ -1,6 +1,6 @@
 import Foundation
 
-/// An agent started from Bullpen. Remembered so a follow-up uses the same folder and autonomy.
+/// An agent started from Flock. Remembered so a follow-up uses the same folder and autonomy.
 public struct ManagedAgent: Codable, Sendable, Hashable {
     public var threadId: String?
     public var provider: Provider
@@ -104,7 +104,7 @@ public struct StoreData: Codable, Sendable {
 public enum Store {
     public static var directory: String {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return base.appendingPathComponent("Bullpen").path(percentEncoded: false)
+        return base.appendingPathComponent("Flock").path(percentEncoded: false)
     }
 
     static func encoder() -> JSONEncoder {

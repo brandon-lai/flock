@@ -1,4 +1,4 @@
-import BullpenCore
+import FlockCore
 import Foundation
 
 /// Deterministic sample data for `--demo` and `--snapshot`: five projects, all three agents, every state.
@@ -14,7 +14,7 @@ enum Demo {
         var model: String?
         var state: AgentState = .idle
         var live = false
-        var host: BullpenCore.Host = .none
+        var host: FlockCore.Host = .none
         var activity: String?
         var waitingFor: String?
         var startedAgo: Double
@@ -121,7 +121,7 @@ enum Demo {
         data.managed[first.id] = ManagedAgent(threadId: first.id, provider: .claude, cwd: first.cwd, autonomy: .edits, model: nil,
                                               created: first.created, placeholder: first.id, firstPrompt: "")
 
-        for t in threads where t.host == .bullpen && t.state == .working {
+        for t in threads where t.host == .flock && t.state == .working {
             data.managed[t.id] = ManagedAgent(threadId: t.id, provider: t.provider, cwd: t.cwd, autonomy: .edits, model: t.model,
                                               created: t.created, placeholder: t.id, firstPrompt: "")
             model.active[t.id] = Runs.Run(id: t.id, threadId: t.id, provider: t.provider, pid: 0, started: t.updated, log: "")
@@ -201,7 +201,7 @@ enum Demo {
                           ["go test ./internal/http/...", "go test ./...", "go vet ./..."], 13, .completed)]),
 
             Spec(provider: .codex, session: "019a4b2c-5d6e-7f80-91a2-b3c4d5e6f7a8-flaky", title: "Fix the flaky checkout webhook test", project: "atlas-api",
-                 branch: "fix/webhook-race", model: "gpt-5-codex", state: .working, live: true, host: .bullpen,
+                 branch: "fix/webhook-race", model: "gpt-5-codex", state: .working, live: true, host: .flock,
                  activity: "running go test -run TestCheckoutWebhook -count=50", startedAgo: 26,
                  items: [
                     line(26, .user, "TestCheckoutWebhook fails about once in ten CI runs. Find out why and fix it properly, no retries or sleeps."),

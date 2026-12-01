@@ -1,8 +1,8 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import SwiftUI
 
-/// `Bullpen --snapshot <dir> [--live]`: renders every screen and sheet to PNG, light and dark, from the demo data
+/// `Flock --snapshot <dir> [--live]`: renders every screen and sheet to PNG, light and dark, from the demo data
 /// (or, with `--live`, from this Mac's real sessions into a throwaway store, for private checks only).
 @MainActor
 enum Snapshot {
@@ -16,7 +16,7 @@ enum Snapshot {
 
         let model: AppModel
         if live {
-            let store = NSTemporaryDirectory() + "bullpen-live-\(UUID().uuidString.prefix(6))"
+            let store = NSTemporaryDirectory() + "flock-live-\(UUID().uuidString.prefix(6))"
             model = AppModel(storeDirectory: store)
             model.refreshInstalled()
             model.poll()

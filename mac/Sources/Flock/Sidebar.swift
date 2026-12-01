@@ -1,4 +1,4 @@
-import BullpenCore
+import FlockCore
 import SwiftUI
 
 struct Rail: View {
@@ -10,9 +10,9 @@ struct Rail: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Palette.onSidebar)
                 .frame(width: 36, height: 36)
-                .overlay(Text("B").font(Typeface.lato(20, .black)).foregroundStyle(Palette.rail))
+                .overlay(Text("F").font(Typeface.lato(20, .black)).foregroundStyle(Palette.rail))
                 .padding(.top, 8)
-                .accessibilityLabel("Bullpen workspace")
+                .accessibilityLabel("Flock workspace")
             RailItem(symbol: "house.fill", label: "Home", selected: model.selection != .activity) {
                 if model.selection == .activity { model.selection = .review }
             }
@@ -117,7 +117,7 @@ struct Sidebar: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            Text("Bullpen").font(Typeface.lato(18, .black)).foregroundStyle(Palette.onSidebar)
+            Text("Flock").font(Typeface.lato(18, .black)).foregroundStyle(Palette.onSidebar)
             Spacer()
             Button { model.showNew = true } label: {
                 Image(systemName: "square.and.pencil")

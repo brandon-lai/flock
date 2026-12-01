@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Bullpen.app (and Bullpen.zip) into ./dist.
+# Builds Flock.app (and Flock.zip) into ./dist.
 #   scripts/bundle.sh                    release build, signed with your Developer ID or Apple Development identity, or ad hoc
 #   SIGN_IDENTITY="Developer ID Application: …" scripts/bundle.sh   for a build you can notarize
 set -eu
@@ -10,17 +10,17 @@ VERSION=${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' |
 VERSION=${VERSION:-0.1.0}
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 
-swift build -c "$CONFIG" --package-path mac --product Bullpen
+swift build -c "$CONFIG" --package-path mac --product Flock
 BIN=$(swift build -c "$CONFIG" --package-path mac --show-bin-path)
 
-APP=dist/Bullpen.app
+APP=dist/Flock.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/Bullpen" "$APP/Contents/MacOS/Bullpen"
-cp -R mac/Sources/Bullpen/Resources/Fonts "$APP/Contents/Resources/Fonts"
+cp "$BIN/Flock" "$APP/Contents/MacOS/Flock"
+cp -R mac/Sources/Flock/Resources/Fonts "$APP/Contents/Resources/Fonts"
 
 # Icon: drawn by scripts/icon.swift, cut into an iconset, packed as icns.
-ICONSET=dist/Bullpen.iconset
+ICONSET=dist/Flock.iconset
 rm -rf "$ICONSET" && mkdir -p "$ICONSET"
 swift scripts/icon.swift dist/icon-1024.png 1024
 for s in 16 32 128 256 512; do
@@ -28,7 +28,7 @@ for s in 16 32 128 256 512; do
   d=$((s * 2))
   sips -z $d $d dist/icon-1024.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
 done
-iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Bullpen.icns"
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Flock.icns"
 rm -rf "$ICONSET"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -36,12 +36,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleExecutable</key><string>Bullpen</string>
-  <key>CFBundleIdentifier</key><string>dev.brandonlai.bullpen</string>
-  <key>CFBundleName</key><string>Bullpen</string>
-  <key>CFBundleDisplayName</key><string>Bullpen</string>
+  <key>CFBundleExecutable</key><string>Flock</string>
+  <key>CFBundleIdentifier</key><string>dev.brandonlai.flock</string>
+  <key>CFBundleName</key><string>Flock</string>
+  <key>CFBundleDisplayName</key><string>Flock</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleIconFile</key><string>Bullpen</string>
+  <key>CFBundleIconFile</key><string>Flock</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -64,6 +64,6 @@ case "$SIGN_IDENTITY" in "Developer ID"*) TS=--timestamp ;; esac
 codesign --force --options runtime $TS --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 
-rm -f dist/Bullpen.zip
-ditto -c -k --keepParent "$APP" dist/Bullpen.zip
+rm -f dist/Flock.zip
+ditto -c -k --keepParent "$APP" dist/Flock.zip
 echo "Built $APP ($VERSION, build $BUILD), signed with: $SIGN_IDENTITY"

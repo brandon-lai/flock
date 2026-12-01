@@ -173,7 +173,7 @@ public struct StandupSchedule: Codable, Sendable, Hashable {
         return nil
     }
 
-    /// A standup was missed (the Mac was asleep or Bullpen closed) and should run now.
+    /// A standup was missed (the Mac was asleep or Flock closed) and should run now.
     public func due(last: Date?, now: Date, calendar: Calendar = .current) -> Bool {
         guard let prev = previous(before: now, calendar: calendar) else { return false }
         return (last ?? .distantPast) < prev

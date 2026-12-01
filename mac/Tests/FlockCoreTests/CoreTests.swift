@@ -1,6 +1,6 @@
 import XCTest
 import SQLite3
-@testable import BullpenCore
+@testable import FlockCore
 
 final class ParserTests: XCTestCase {
     func fixture(_ name: String) -> String {
@@ -23,11 +23,11 @@ final class ParserTests: XCTestCase {
         XCTAssertEqual(b.turns.map(\.prompt), ["Fix the cart total rounding bug", "Also add a test for negative quantities"])
         let first = b.turns[0]
         XCTAssertEqual(first.outcome, .completed)
-        XCTAssertEqual(first.files, ["/tmp/bullpen-fixture/shop/src/cart.ts"])
+        XCTAssertEqual(first.files, ["/tmp/flock-fixture/shop/src/cart.ts"])
         XCTAssertEqual(first.commands, ["npm test -- cart"])
         XCTAssertTrue(first.final?.contains("round to the cent") ?? false)
         XCTAssertEqual(b.turns[1].outcome, .interrupted)
-        XCTAssertEqual(b.turns[1].files, ["/tmp/bullpen-fixture/shop/src/cart.test.ts"])
+        XCTAssertEqual(b.turns[1].files, ["/tmp/flock-fixture/shop/src/cart.test.ts"])
         let work = b.items.first { $0.kind == .work }
         XCTAssertEqual(work?.steps.first?.failed, true, "the failing test run is marked")
         XCTAssertEqual(b.items.filter { $0.kind == .agent && $0.final }.count, 1)
@@ -52,7 +52,7 @@ final class ParserTests: XCTestCase {
         let t = b.turns[0]
         XCTAssertEqual(t.prompt, "Upgrade the payments SDK to v5")
         XCTAssertEqual(t.outcome, .completed)
-        XCTAssertEqual(t.files, ["/tmp/bullpen-fixture/shop/package.json"])
+        XCTAssertEqual(t.files, ["/tmp/flock-fixture/shop/package.json"])
         XCTAssertEqual(b.meta.tokens, 48210)
         XCTAssertEqual(b.meta.model, "gpt-6.1-sol")
         // The final answer appears once even though task_complete repeats it.
@@ -66,7 +66,7 @@ final class ParserTests: XCTestCase {
         XCTAssertFalse(b.items.contains { $0.text == "subagent chatter" })
         XCTAssertFalse(b.items.contains { $0.text == "continue" })
         XCTAssertNil(b.waiting, "the permission prompt was answered")
-        XCTAssertEqual(b.turns[0].files, ["/tmp/bullpen-fixture/shop/RELEASE.md"])
+        XCTAssertEqual(b.turns[0].files, ["/tmp/flock-fixture/shop/RELEASE.md"])
         XCTAssertEqual(b.turns[0].final, "Wrote RELEASE.md for 2.4 with 14 entries across three sections.")
         XCTAssertEqual(b.items.last?.text, "Wrote RELEASE.md for 2.4 with 14 entries across three sections.")
         XCTAssertEqual(b.turns[0].outcome, .completed)
@@ -85,7 +85,7 @@ final class TailTests: XCTestCase {
     var dir: String!
 
     override func setUp() {
-        dir = NSTemporaryDirectory() + "bullpen-tail-" + UUID().uuidString
+        dir = NSTemporaryDirectory() + "flock-tail-" + UUID().uuidString
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     }
 
@@ -311,7 +311,7 @@ final class DiscoveryTests: XCTestCase {
     var home: String!
 
     override func setUp() {
-        home = NSTemporaryDirectory() + "bullpen-home-" + UUID().uuidString
+        home = NSTemporaryDirectory() + "flock-home-" + UUID().uuidString
     }
 
     override func tearDown() { try? FileManager.default.removeItem(atPath: home) }
@@ -334,7 +334,7 @@ final class DiscoveryTests: XCTestCase {
         XCTAssertEqual(byProvider[.claude]?.title, "Cart rounding fix")
         XCTAssertEqual(byProvider[.codex]?.title, "Upgrade the payments SDK to v5")
         XCTAssertEqual(byProvider[.copilot]?.title, "Release notes 2.4")
-        XCTAssertEqual(byProvider[.copilot]?.cwd, "/tmp/bullpen-fixture/shop")
+        XCTAssertEqual(byProvider[.copilot]?.cwd, "/tmp/flock-fixture/shop")
         XCTAssertEqual(byProvider[.codex]?.tokens, 48210)
         XCTAssertTrue(snap.threads.allSatisfy { !$0.live && $0.state != .working }, "old logs with no process aren't live")
         XCTAssertEqual(snap.changed.count, 3)

@@ -1,5 +1,5 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import CoreText
 import SwiftUI
 
@@ -147,19 +147,19 @@ struct PressStyle: ButtonStyle {
 }
 
 /// Slack's buttons: a green primary, a bordered secondary, both 28pt.
-struct BPButton: ButtonStyle {
+struct FlockButton: ButtonStyle {
     enum Kind { case primary, secondary, danger }
     var kind: Kind = .secondary
     var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
-        BPButtonBody(configuration: configuration, kind: kind, compact: compact)
+        FlockButtonBody(configuration: configuration, kind: kind, compact: compact)
     }
 }
 
-private struct BPButtonBody: View {
+private struct FlockButtonBody: View {
     var configuration: ButtonStyleConfiguration
-    var kind: BPButton.Kind
+    var kind: FlockButton.Kind
     var compact: Bool
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduce

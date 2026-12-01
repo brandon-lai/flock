@@ -100,7 +100,7 @@ public final class Monitor: @unchecked Sendable {
     public var home: String
     public var days: Int
     public var window: UInt64 = 1_500_000
-    /// Threads with a headless run Bullpen started, and its pid.
+    /// Threads with a headless run Flock started, and its pid.
     public var spawned: [String: Int32] = [:]
     /// Sessions to show even when they're older than `days` (pinned or just created).
     public var keep: Set<String> = []
@@ -174,7 +174,7 @@ public final class Monitor: @unchecked Sendable {
         let running = spawnedPid.map { Processes.alive($0) } ?? false
         if running {
             t.live = true
-            t.host = .bullpen
+            t.host = .flock
             t.pid = spawnedPid
         }
         let s = state(found: f, builder: b, running: running, now: now)

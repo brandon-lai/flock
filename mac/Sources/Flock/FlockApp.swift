@@ -1,8 +1,8 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import SwiftUI
 
-struct BullpenApp: App {
+struct FlockApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel
 
@@ -12,13 +12,13 @@ struct BullpenApp: App {
     }
 
     var body: some Scene {
-        Window("Bullpen", id: "main") {
+        Window("Flock", id: "main") {
             RootView(model: model)
                 .onAppear { model.start() }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 820)
-        .commands { BullpenCommands(model: model) }
+        .commands { FlockCommands(model: model) }
 
         Settings {
             SettingsView(model: model)
@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 
-struct BullpenCommands: Commands {
+struct FlockCommands: Commands {
     var model: AppModel
 
     var body: some Commands {

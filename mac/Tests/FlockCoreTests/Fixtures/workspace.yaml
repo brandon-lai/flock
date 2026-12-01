@@ -1,5 +1,5 @@
 id: 5c1d0000-0000-4000-8000-000000000003
-cwd: /tmp/bullpen-fixture/shop
+cwd: /tmp/flock-fixture/shop
 client_name: github/cli
 name: Release notes 2.4
 user_named: false

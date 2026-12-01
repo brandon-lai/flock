@@ -1,5 +1,5 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import SwiftUI
 
 // MARK: New message
@@ -98,9 +98,9 @@ struct NewMessageSheet: View {
                     .font(Typeface.lato(12)).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 12)
-                Button("Cancel") { dismiss() }.buttonStyle(BPButton()).keyboardShortcut(.cancelAction)
+                Button("Cancel") { dismiss() }.buttonStyle(FlockButton()).keyboardShortcut(.cancelAction)
                 Button("Start") { start() }
-                    .buttonStyle(BPButton(kind: .primary))
+                    .buttonStyle(FlockButton(kind: .primary))
                     .disabled(problem != nil)
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("⌘Return")
@@ -353,12 +353,12 @@ struct AgentProfile: View {
                     IconButton(symbol: "xmark", label: "Close") { dismiss() }
                 }
                 HStack(spacing: 8) {
-                    Button(t.live && t.host != .bullpen ? "Switch to it" : "Open in Terminal") { model.flash(Actions.openInTerminal(t)) }
-                        .buttonStyle(BPButton(kind: .primary))
-                    Button("Open in \(Actions.editorName)") { Actions.openInEditor(t.projectPath) }.buttonStyle(BPButton())
-                    Button("Message") { model.selection = .dm(t.id); dismiss() }.buttonStyle(BPButton())
+                    Button(t.live && t.host != .flock ? "Switch to it" : "Open in Terminal") { model.flash(Actions.openInTerminal(t)) }
+                        .buttonStyle(FlockButton(kind: .primary))
+                    Button("Open in \(Actions.editorName)") { Actions.openInEditor(t.projectPath) }.buttonStyle(FlockButton())
+                    Button("Message") { model.selection = .dm(t.id); dismiss() }.buttonStyle(FlockButton())
                     if model.active[t.id] != nil {
-                        Button("Stop") { model.stop(t.id) }.buttonStyle(BPButton(kind: .danger))
+                        Button("Stop") { model.stop(t.id) }.buttonStyle(FlockButton(kind: .danger))
                     }
                 }
                 Rectangle().fill(Palette.rule).frame(height: 1)
@@ -382,10 +382,10 @@ struct AgentProfile: View {
                     Toggle("Mute notifications", isOn: Binding(get: { model.data.muted.contains(t.id) }, set: { _ in model.toggle(\.muted, t.id) }))
                     Spacer()
                     if let path = t.transcript {
-                        Button("Show log in Finder") { Actions.reveal(path) }.buttonStyle(BPButton(compact: true))
+                        Button("Show log in Finder") { Actions.reveal(path) }.buttonStyle(FlockButton(compact: true))
                     }
                     Button(model.data.archived.contains(t.id) ? "Unarchive" : "Archive") { model.toggle(\.archived, t.id); dismiss() }
-                        .buttonStyle(BPButton(compact: true))
+                        .buttonStyle(FlockButton(compact: true))
                 }
                 .toggleStyle(.checkbox)
                 .font(Typeface.small)
@@ -448,7 +448,7 @@ struct ChangesView: View {
                     Text("\(sheet.project) · \(sheet.title)").font(Typeface.lato(12)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 Spacer()
-                Button("Copy diff") { Actions.copy(sheet.text); model.flash("Copied") }.buttonStyle(BPButton(compact: true))
+                Button("Copy diff") { Actions.copy(sheet.text); model.flash("Copied") }.buttonStyle(FlockButton(compact: true))
                     .disabled(sheet.text.isEmpty)
                 IconButton(symbol: "xmark", label: "Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -569,7 +569,7 @@ struct SettingsView: View {
             } header: {
                 Text("History")
             } footer: {
-                Text("Bullpen reads session logs from ~/.claude, ~/.codex and ~/.copilot. It never changes them.")
+                Text("Flock reads session logs from ~/.claude, ~/.codex and ~/.copilot. It never changes them.")
             }
         }
         .formStyle(.grouped)

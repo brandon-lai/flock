@@ -125,7 +125,7 @@ public enum Launcher {
     }
 }
 
-/// Headless runs Bullpen started. Output goes to a log file so a failed run can be read later.
+/// Headless runs Flock started. Output goes to a log file so a failed run can be read later.
 public final class Runs: @unchecked Sendable {
     public struct Run: Sendable, Hashable {
         public var id: String

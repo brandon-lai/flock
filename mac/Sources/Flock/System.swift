@@ -1,5 +1,5 @@
 import AppKit
-import BullpenCore
+import FlockCore
 import Foundation
 import UserNotifications
 
@@ -69,7 +69,7 @@ enum Actions {
         }
         let cwd = t.cwd.isEmpty ? t.projectPath : t.cwd
         let script = "#!/bin/zsh -l\ncd \(shellQuote(cwd)) && exec \(t.resumeCommand)\n"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bullpen-\(t.provider.rawValue)-\(t.sessionId.prefix(8)).command")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("flock-\(t.provider.rawValue)-\(t.sessionId.prefix(8)).command")
         do {
             try script.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path(percentEncoded: false))

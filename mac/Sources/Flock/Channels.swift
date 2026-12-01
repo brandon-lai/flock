@@ -1,4 +1,4 @@
-import BullpenCore
+import FlockCore
 import SwiftUI
 
 // MARK: Channel header
@@ -323,26 +323,26 @@ struct ReviewCard: View {
                 Button { model.threadPost = post.id } label: {
                     Label(post.kind == .question ? "Answer" : "Reply in thread", systemImage: "arrowshape.turn.up.left")
                 }
-                .buttonStyle(BPButton(kind: .primary))
+                .buttonStyle(FlockButton(kind: .primary))
             }
             Button { model.approve(post.id) } label: {
                 if post.kind == .finished { Label(post.closeLabel, systemImage: "checkmark") } else { Text(post.closeLabel) }
             }
-            .buttonStyle(BPButton(kind: post.kind == .finished ? .primary : .secondary))
+            .buttonStyle(FlockButton(kind: post.kind == .finished ? .primary : .secondary))
             .help("Close this in #review")
             if !replyFirst {
                 Button("Reply in thread") { model.threadPost = post.id }
-                    .buttonStyle(BPButton())
+                    .buttonStyle(FlockButton())
             }
             if !post.files.isEmpty {
                 Button("Show changes") {
                     Task { model.changes = await Changes.load(for: post) }
                 }
-                .buttonStyle(BPButton())
+                .buttonStyle(FlockButton())
             }
             if let t {
-                Button(t.live && t.host != .bullpen ? "Switch to it" : "Open in Terminal") { model.flash(Actions.openInTerminal(t)) }
-                    .buttonStyle(BPButton())
+                Button(t.live && t.host != .flock ? "Switch to it" : "Open in Terminal") { model.flash(Actions.openInTerminal(t)) }
+                    .buttonStyle(FlockButton())
             }
         }
         .padding(.top, 4)
@@ -451,12 +451,13 @@ struct Attachment: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 14) {
+                    // Counts never wrap; in a narrow thread pane the branch truncates instead.
                     if !post.files.isEmpty {
-                        Label("\(post.files.count) \(post.files.count == 1 ? "file" : "files")", systemImage: "doc")
+                        Label("\(post.files.count) \(post.files.count == 1 ? "file" : "files")", systemImage: "doc").fixedSize()
                     }
-                    if post.commands > 0 { Label("\(post.commands) \(post.commands == 1 ? "command" : "commands")", systemImage: "terminal") }
-                    Label(Self.duration(post.ended.timeIntervalSince(post.started)), systemImage: "clock")
-                    if let b = post.branch { Label(b, systemImage: "arrow.triangle.branch").lineLimit(1) }
+                    if post.commands > 0 { Label("\(post.commands) \(post.commands == 1 ? "command" : "commands")", systemImage: "terminal").fixedSize() }
+                    Label(Self.duration(post.ended.timeIntervalSince(post.started)), systemImage: "clock").fixedSize()
+                    if let b = post.branch { Label(b, systemImage: "arrow.triangle.branch").lineLimit(1).truncationMode(.middle) }
                 }
                 .font(Typeface.lato(12))
                 .foregroundStyle(Palette.muted)
@@ -539,7 +540,7 @@ struct StandupChannel: View {
         VStack(spacing: 0) {
             ChannelHeader(name: "standup", detail: schedule) {
                 Button { model.postStandupNow() } label: { Label("Post standup now", systemImage: "sunrise") }
-                    .buttonStyle(BPButton(compact: true))
+                    .buttonStyle(FlockButton(compact: true))
             }
             if posts.isEmpty {
                 EmptyState(symbol: "sunrise", title: "No standups yet",
