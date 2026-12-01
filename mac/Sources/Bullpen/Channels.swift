@@ -35,12 +35,14 @@ struct ReviewChannel: View {
     @Bindable var model: AppModel
     var project: String?
     @State private var showAll = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let dest: Destination = project.map { .project($0) } ?? .review
         let all = model.posts(in: dest).sorted { $0.postedAt < $1.postedAt }
         let open = all.filter { $0.status == .open || $0.status == .changesRequested }
-        let shown = (showAll || project != nil) ? all : open
+        // Closing a post keeps it in place, dimmed, until you leave: it doesn't vanish from under the pointer.
+        let shown = (showAll || project != nil) ? all : all.filter { open.contains($0) || model.closedThisVisit.contains($0.id) }
         VStack(spacing: 0) {
             ChannelHeader(name: title, detail: detail) {
                 if project == nil, !all.isEmpty {
@@ -68,16 +70,23 @@ struct ReviewChannel: View {
                 }
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         if project != nil { ProjectIntro(model: model, path: project!) }
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { i, post in
-                            if i == 0 || !Calendar.current.isDate(shown[i - 1].postedAt, inSameDayAs: post.postedAt) {
-                                DayDivider(date: post.postedAt).padding(.horizontal, 20)
+                        ForEach(DayGroup.make(shown, at: \.postedAt)) { day in
+                            Section {
+                                DayRule().padding(.horizontal, 20)
+                                ForEach(day.items) { post in
+                                    ReviewCard(model: model, post: post)
+                                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
+                                }
+                            } header: {
+                                DayDivider(date: day.date).padding(.horizontal, 20)
                             }
-                            ReviewCard(model: model, post: post)
                         }
                         Color.clear.frame(height: 12)
                     }
+                    // The one authored moment: a new post slides in. Only arrivals animate, not approving or switching.
+                    .animation(Motion.easeOut, value: model.data.posts.count)
                 }
                 .bottomAnchored()
                 .id(dest.readKey + (showAll ? "-all" : ""))
@@ -121,14 +130,23 @@ struct ProjectIntro: View {
             }
             FlowRow(spacing: 6) {
                 ForEach(agents.prefix(12)) { t in
+                    let needs = model.badge(.dm(t.id))
+                    let failed = t.state == .failed && !model.data.muted.contains(t.id)
                     Button { model.selection = .dm(t.id) } label: {
                         HStack(spacing: 6) {
                             Avatar(who: .agent(t.provider), size: 18)
                             Text(t.title).font(Typeface.lato(13, .bold)).foregroundStyle(Palette.text).lineLimit(1)
-                            Presence(state: t.state, ring: Palette.surface, size: 7, idle: Palette.muted)
+                            // As in the sidebar: a dot only for working, the red badge for needing you or an error.
+                            if needs > 0 {
+                                CountBadge(count: needs)
+                            } else if failed {
+                                ErrorBadge()
+                            } else {
+                                Presence(state: t.state, ring: Palette.surface, size: 7, idle: Palette.muted)
+                            }
                         }
                         .padding(.leading, 4)
-                        .padding(.trailing, 10)
+                        .padding(.trailing, needs > 0 || failed ? 5 : 10)
                         .frame(height: 28)
                         .frame(maxWidth: 280)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.surface))
@@ -229,64 +247,77 @@ struct ReviewCard: View {
     var post: ReviewPost
     var inThread = false
 
+    /// Closed in the channel: still readable (muted text, not faded), with the pill to reopen it and no actions.
+    private var closed: Bool { post.status == .approved && !inThread }
+
     var body: some View {
         let t = model.thread(post.threadId)
         MessageFrame(who: .agent(post.provider), name: post.provider.name, tag: post.project, at: post.postedAt, header: true,
-                     highlight: inThread ? nil : (model.threadPost == post.id ? Palette.needsYou.opacity(0.5) : nil),
-                     onName: { model.profile = post.threadId }) {
+                     highlight: highlight, dimAvatar: closed, onName: { model.profile = post.threadId }, tools: tools) {
             VStack(alignment: .leading, spacing: 6) {
                 lead
                 if inThread {
                     MarkdownText(text: post.final.isEmpty ? post.summary : post.final, limit: 60)
                 } else if !post.summary.isEmpty {
-                    Text(post.summary).font(Typeface.message).foregroundStyle(Palette.text).lineSpacing(3)
+                    Text(post.summary).font(Typeface.message).foregroundStyle(closed ? Palette.muted : Palette.text).lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
                 Attachment(post: post, thread: t) { model.selection = .dm(post.threadId); model.threadPost = nil }
-                if !inThread { actions(t) }
+                if !inThread, !closed { actions(t) }
                 reactions
                 if !inThread, !post.replies.isEmpty { footer }
             }
-        } tools: {
-            if !inThread {
-                IconButton(symbol: "checkmark.circle", label: post.status == .approved ? "Reopen" : post.closeLabel) { model.approve(post.id) }
-                IconButton(symbol: "bubble.left", label: "Reply in thread") { model.threadPost = post.id }
-                IconButton(symbol: "doc.on.doc", label: "Copy result") { Actions.copy(post.final); model.flash("Copied") }
-            }
         }
-        .accessibilityElement(children: .contain)
+    }
+
+    /// Blue for the post whose thread is open; amber only for a question still waiting on you.
+    private var highlight: Color? {
+        guard !inThread else { return nil }
+        if model.threadPost == post.id { return Palette.selected.opacity(0.08) }
+        if post.kind == .question, post.status == .open { return Palette.needsYou }
+        return nil
+    }
+
+    private var tools: [MessageTool] {
+        guard !inThread else { return [] }
+        return [
+            MessageTool(symbol: "checkmark.circle", label: post.status == .approved ? "Reopen" : post.closeLabel) { model.approve(post.id) },
+            MessageTool(symbol: "bubble.left", label: "Reply in thread") { model.threadPost = post.id },
+            MessageTool(symbol: "doc.on.doc", label: "Copy result") { Actions.copy(post.final); model.flash("Copied") },
+        ]
     }
 
     @ViewBuilder private var lead: some View {
+        // Once it's answered or closed, the label stops asking for attention.
+        let settled = post.status != .open
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             switch post.kind {
             case .question:
                 Label("Asking you", systemImage: "questionmark.bubble.fill")
                     .labelStyle(.titleAndIcon)
                     .font(Typeface.lato(12, .black))
-                    .foregroundStyle(Palette.onNeedsYou)
+                    .foregroundStyle(settled ? Palette.muted : Palette.onNeedsYou)
                     .padding(.horizontal, 6).frame(height: 20)
-                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Palette.needsYou))
+                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(settled ? Palette.surfaceStrong : Palette.needsYou))
             case .failed:
                 Label("Stopped on an error", systemImage: "exclamationmark.triangle.fill")
                     .font(Typeface.lato(12, .black))
-                    .foregroundStyle(Palette.danger)
+                    .foregroundStyle(closed ? Palette.muted : Palette.danger)
                     .padding(.horizontal, 6).frame(height: 20)
-                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Palette.dangerTint))
+                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(closed ? Palette.surfaceStrong : Palette.dangerTint))
             case .finished:
                 EmptyView()
             }
-            Text(post.headline).font(Typeface.messageBold).foregroundStyle(Palette.text)
+            Text(post.headline).font(Typeface.messageBold).foregroundStyle(closed ? Palette.muted : Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }
     }
 
     private func actions(_ t: AgentThread?) -> some View {
-        let closed = post.status == .approved
         // A finished task's next step is approval; a question or a failure needs a reply first.
-        let replyFirst = post.kind != .finished && !closed
+        let replyFirst = post.kind != .finished
         return HStack(spacing: 8) {
             if replyFirst {
                 Button { model.threadPost = post.id } label: {
@@ -294,13 +325,11 @@ struct ReviewCard: View {
                 }
                 .buttonStyle(BPButton(kind: .primary))
             }
-            if !closed {
-                Button { model.approve(post.id) } label: {
-                    if post.kind == .finished { Label(post.closeLabel, systemImage: "checkmark") } else { Text(post.closeLabel) }
-                }
-                .buttonStyle(BPButton(kind: post.kind == .finished ? .primary : .secondary))
-                .help("Close this in #review")
+            Button { model.approve(post.id) } label: {
+                if post.kind == .finished { Label(post.closeLabel, systemImage: "checkmark") } else { Text(post.closeLabel) }
             }
+            .buttonStyle(BPButton(kind: post.kind == .finished ? .primary : .secondary))
+            .help("Close this in #review")
             if !replyFirst {
                 Button("Reply in thread") { model.threadPost = post.id }
                     .buttonStyle(BPButton())
@@ -331,18 +360,20 @@ struct ReviewCard: View {
         }
     }
 
+    /// Green for closed. "Sent back" and "Answered" are neutral: the agent has it, so nothing is waiting on you.
     private var pill: some View {
-        HStack(spacing: 4) {
-                Image(systemName: post.status == .approved ? "checkmark.circle.fill" : "arrow.uturn.backward.circle.fill")
-                    .foregroundStyle(post.status == .approved ? Palette.primary : Palette.needsYouRule)
-                Text(post.status == .approved ? post.closedLabel : (post.kind == .question ? "Answered" : "Sent back")).font(Typeface.lato(12, .bold))
-            }
-            .foregroundStyle(post.status == .approved ? Palette.onPrimaryTint : Palette.onNeedsYou)
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .background(Capsule().fill(post.status == .approved ? Palette.primaryTint : Palette.needsYou))
-            .overlay(Capsule().strokeBorder(post.status == .approved ? Palette.primary.opacity(0.5) : Palette.needsYouRule.opacity(0.5), lineWidth: 1))
-            .accessibilityElement(children: .combine)
+        let approved = post.status == .approved
+        return HStack(spacing: 4) {
+            Image(systemName: approved ? "checkmark.circle.fill" : "arrow.uturn.backward")
+                .foregroundStyle(approved ? Palette.primary : Palette.muted)
+            Text(approved ? post.closedLabel : (post.kind == .question ? "Answered" : "Sent back")).font(Typeface.lato(12, .bold))
+        }
+        .foregroundStyle(approved ? Palette.onPrimaryTint : Palette.text)
+        .padding(.horizontal, 8)
+        .frame(height: 24)
+        .background(Capsule().fill(approved ? Palette.primaryTint : Palette.surfaceStrong))
+        .overlay(Capsule().strokeBorder(approved ? Palette.primary.opacity(0.5) : Palette.ruleStrong, lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 
     private var footer: some View {
@@ -397,8 +428,13 @@ struct Attachment: View {
     var openDM: () -> Void
     @State private var showFiles = false
 
+    /// Paths always shown; the rest sit behind "and N more".
+    private static let inline = 3
+    /// Past this many the expanded list stops, so a huge change doesn't make a huge card.
+    private static let cap = 40
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(Palette.avatar(post.provider)).frame(width: 4)
             VStack(alignment: .leading, spacing: 6) {
                 Button(action: openDM) {
@@ -416,11 +452,7 @@ struct Attachment: View {
                 }
                 HStack(spacing: 14) {
                     if !post.files.isEmpty {
-                        Button { showFiles.toggle() } label: {
-                            Label("\(post.files.count) \(post.files.count == 1 ? "file" : "files")", systemImage: "doc")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(post.files.count) files changed, \(showFiles ? "hide" : "show") list")
+                        Label("\(post.files.count) \(post.files.count == 1 ? "file" : "files")", systemImage: "doc")
                     }
                     if post.commands > 0 { Label("\(post.commands) \(post.commands == 1 ? "command" : "commands")", systemImage: "terminal") }
                     Label(Self.duration(post.ended.timeIntervalSince(post.started)), systemImage: "clock")
@@ -429,21 +461,50 @@ struct Attachment: View {
                 .font(Typeface.lato(12))
                 .foregroundStyle(Palette.muted)
                 .labelStyle(TightLabel())
-                if showFiles {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(post.files.prefix(30), id: \.self) { f in
-                            Text(Self.relative(f, to: post.projectPath)).font(Typeface.monoSmall).foregroundStyle(Palette.text)
-                                .lineLimit(1).truncationMode(.middle)
-                        }
-                        if post.files.count > 30 { Text("and \(post.files.count - 30) more").font(Typeface.lato(12)).foregroundStyle(Palette.muted) }
-                    }
-                    .textSelection(.enabled)
-                }
+                .accessibilityElement(children: .combine)
+                if !post.files.isEmpty { files }
             }
-            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .fixedSize(horizontal: false, vertical: true)
+        .padding(10)
+        .frame(maxWidth: 640, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.rule, lineWidth: 1))
         .padding(.vertical, 2)
+    }
+
+    private var files: some View {
+        let rest = post.files.count - Self.inline
+        let listed = showFiles ? post.files.prefix(Self.cap) : post.files.prefix(Self.inline)
+        return VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(listed), id: \.self) { f in
+                    Text(Self.relative(f, to: post.projectPath)).font(Typeface.mono).foregroundStyle(Palette.muted)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+                if showFiles, post.files.count > Self.cap {
+                    Text("\(post.files.count - Self.cap) more not shown").font(Typeface.lato(12)).foregroundStyle(Palette.muted)
+                }
+            }
+            .textSelection(.enabled)
+            if rest > 0 {
+                Button { showFiles.toggle() } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .bold))
+                            .rotationEffect(.degrees(showFiles ? 90 : 0))
+                        Text("and \(rest) more")
+                    }
+                    .font(Typeface.lato(12, .bold))
+                    .foregroundStyle(Palette.link)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+                .accessibilityLabel("and \(rest) more \(rest == 1 ? "file" : "files")")
+                .accessibilityValue(showFiles ? "expanded" : "collapsed")
+            }
+        }
     }
 
     static func duration(_ s: TimeInterval) -> String {
@@ -485,12 +546,16 @@ struct StandupChannel: View {
                            detail: "Every agent reports what it finished, what it's on, and what it needs from you. The first one posts \(nextText).")
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(posts.enumerated()), id: \.element.id) { i, p in
-                            if i == 0 || !Calendar.current.isDate(posts[i - 1].at, inSameDayAs: p.at) {
-                                DayDivider(date: p.at).padding(.horizontal, 20)
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        ForEach(DayGroup.make(posts, at: \.at)) { day in
+                            Section {
+                                DayRule().padding(.horizontal, 20)
+                                ForEach(day.items) { p in
+                                    StandupMessage(model: model, post: p)
+                                }
+                            } header: {
+                                DayDivider(date: day.date).padding(.horizontal, 20)
                             }
-                            StandupMessage(model: model, post: p)
                         }
                         Color.clear.frame(height: 12)
                     }

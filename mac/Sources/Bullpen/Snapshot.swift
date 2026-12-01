@@ -31,6 +31,8 @@ enum Snapshot {
         func id(_ suffix: String) -> String { model.threads.first { $0.id.hasSuffix(suffix) }?.id ?? model.threads.first?.id ?? "" }
         func post(_ suffix: String) -> String? { model.data.posts.first { $0.threadId.hasSuffix(suffix) }?.id }
 
+        // A scene that changes the data sets this to put it back before the next scene.
+        var undo: (() -> Void)?
         var scenes: [(String, () -> Void)] = [
             ("review", { model.selection = .review; model.threadPost = nil }),
             ("review-thread", { model.selection = .review; model.threadPost = post("1ed9-kc") ?? model.data.posts.last?.id }),
@@ -44,10 +46,25 @@ enum Snapshot {
             scenes += [
                 ("dm-finished", { model.selection = .dm(id("ratelimit")) }),
                 ("dm-working", { model.selection = .dm(id("flaky")) }),
+                ("dm-working-draft", {
+                    let t = id("flaky")
+                    model.selection = .dm(t)
+                    model.data.drafts[t] = "When the suite is green, also run it with -race."
+                    undo = { model.data.drafts[t] = nil }
+                }),
                 ("dm-terminal", { model.selection = .dm(id("-tf")) }),
                 ("dm-needs-you", { model.selection = .dm(id("rsc")) }),
                 ("dm-failed", { model.selection = .dm(id("links")) }),
                 ("project", { model.selection = .project(Demo.root + "/storefront") }),
+                ("review-approved", {
+                    model.selection = .review
+                    model.threadPost = nil
+                    // Just approved: it stays where it was, dimmed, until you leave #review.
+                    if let p = post("ratelimit"), model.data.posts.first(where: { $0.id == p })?.status == .open {
+                        model.approve(p)
+                        undo = { model.approve(p); model.closedThisVisit = [] }
+                    }
+                }),
             ]
         }
 
@@ -62,11 +79,15 @@ enum Snapshot {
             win.contentView = host
             win.orderFrontRegardless()
             for (name, setup) in scenes {
+                undo?()
+                undo = nil
                 setup()
                 spin(0.6)
                 write(host, to: out.appendingPathComponent("\(name)\(dark ? "-dark" : "").png"))
                 count += 1
             }
+            undo?()
+            undo = nil
             win.orderOut(nil)
 
             let sheets: [(String, AnyView, CGSize)] = [

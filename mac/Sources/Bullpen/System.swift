@@ -49,15 +49,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
 }
 
 enum Actions {
+    /// What an action did, for the toast. Errors stay up longer, since they tell you what to do next.
+    struct Outcome {
+        var text: String
+        var error = false
+    }
+
     /// Brings the session's terminal or editor forward when it's open there; otherwise opens a new
     /// Terminal window that resumes it. Returns what happened, for the toast.
     @MainActor
-    static func openInTerminal(_ t: AgentThread) -> String {
+    static func openInTerminal(_ t: AgentThread) -> Outcome {
         if t.live, t.host == .terminal || t.host == .editor, let pid = t.pid {
             for p in Processes.snapshot().ancestors(of: pid) {
                 if let app = NSRunningApplication(processIdentifier: p.pid), app.activationPolicy == .regular {
                     app.activate()
-                    return "Switched to \(app.localizedName ?? "its window")"
+                    return Outcome(text: "Switched to \(app.localizedName ?? "its window")")
                 }
             }
         }
@@ -68,10 +74,10 @@ enum Actions {
             try script.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path(percentEncoded: false))
             NSWorkspace.shared.open(url)
-            return "Opening in Terminal"
+            return Outcome(text: "Opening in Terminal")
         } catch {
             copy("cd \(shellQuote(cwd)) && \(t.resumeCommand)")
-            return "Couldn't open Terminal. The resume command is on the clipboard."
+            return Outcome(text: "Couldn't open Terminal. The resume command is on the clipboard.", error: true)
         }
     }
 

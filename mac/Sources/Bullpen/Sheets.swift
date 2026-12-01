@@ -266,18 +266,27 @@ struct QuickSwitcher: View {
     }
 
     private var results: [Hit] {
-        var all: [Hit] = [
+        let channels: [Hit] = [
             Hit(id: "#review", dest: .review, title: "review", detail: "\(model.openPosts.count) waiting for review"),
             Hit(id: "#standup", dest: .standup, title: "standup", detail: "Daily report"),
-            Hit(id: "activity", dest: .activity, title: "Activity", detail: "\(model.attention.count) need you"),
+            Hit(id: "activity", dest: .activity, title: "Activity", detail: Words.needYou(model.attention.count)),
         ]
-        all += model.projects.map { Hit(id: "#" + $0.path, dest: .project($0.path), title: $0.name, detail: NewMessageSheet.pretty($0.path)) }
-        all += model.threads.map {
-            Hit(id: $0.id, dest: .dm($0.id), title: $0.title, detail: "\($0.provider.name) · \($0.project) · \(When.agoLong($0.updated))",
-                who: .agent($0.provider), state: $0.state, archived: model.data.archived.contains($0.id))
+        let projects = model.projects.map { Hit(id: "#" + $0.path, dest: .project($0.path), title: $0.name, detail: NewMessageSheet.pretty($0.path)) }
+        let dm = { (t: AgentThread) in
+            let state = t.state == .idle ? "" : " · \(Presence.words(t.state))"
+            return Hit(id: t.id, dest: .dm(t.id), title: t.title, detail: "\(t.provider.name) · \(t.project)\(state) · \(When.agoLong(t.updated))",
+                       who: .agent(t.provider), state: t.state, archived: model.data.archived.contains(t.id))
         }
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return Array(all.filter { !$0.archived }.prefix(40)) }
+        guard !q.isEmpty else {
+            // Nothing typed: where you're most likely headed. Agents waiting on you, then recent conversations, then the rest.
+            let live = model.threads.filter { !model.data.archived.contains($0.id) }.sorted { $0.updated > $1.updated }
+            let waiting = Set(model.attention.map(\.id))
+            let ordered = live.filter { waiting.contains($0.id) } + live.filter { !waiting.contains($0.id) }
+            // Capped so the channels stay in reach with a long history.
+            return Array((ordered.prefix(30).map(dm) + channels + projects).prefix(40))
+        }
+        let all = channels + projects + model.threads.map(dm)
         let words = q.split(separator: " ")
         return all.filter { h in
             let hay = (h.title + " " + h.detail).lowercased()
@@ -299,7 +308,7 @@ struct QuickSwitcher: View {
                 Image(systemName: h.dest == .activity ? "bell" : "number").font(.system(size: 13, weight: .bold)).frame(width: 22)
             }
             Text(h.title).font(Typeface.lato(15, .bold)).lineLimit(1)
-            if let s = h.state, s != .idle { Presence(state: s, ring: on ? Palette.selected : Palette.background, size: 8, idle: Palette.muted) }
+            if h.state == .working { Presence(state: .working, ring: on ? Palette.selected : Palette.background, size: 8) }
             Text(h.detail + (h.archived ? " · archived" : "")).font(Typeface.lato(13)).lineLimit(1)
                 .foregroundStyle(on ? Palette.onSelected.opacity(0.85) : Palette.muted)
             Spacer(minLength: 0)

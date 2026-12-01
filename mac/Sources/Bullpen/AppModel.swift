@@ -43,7 +43,14 @@ final class AppModel {
     }
 
     // Navigation
-    var selection: Destination = .review { didSet { markRead(selection) } }
+    var selection: Destination = .review {
+        didSet {
+            if selection != oldValue { closedThisVisit = [] }
+            markRead(selection)
+        }
+    }
+    /// Posts closed since you opened this channel. They stay in place, dimmed, until you go somewhere else.
+    var closedThisVisit: Set<String> = []
     var threadPost: String?
     var profile: String?
     var showNew = false
@@ -222,6 +229,7 @@ final class AppModel {
     func approve(_ postId: String) {
         guard let i = data.posts.firstIndex(where: { $0.id == postId }) else { return }
         data.posts[i].status = data.posts[i].status == .approved ? .open : .approved
+        if data.posts[i].status == .approved { closedThisVisit.insert(postId) }
         save()
         updateBadge()
     }
@@ -568,10 +576,18 @@ final class AppModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
     }
 
-    func flash(_ s: String) {
+    @ObservationIgnored private var toastGeneration = 0
+
+    /// Shows the toast and reads it out. Errors carry a next step, so they stay long enough to read and act on.
+    func flash(_ s: String, error: Bool = false) {
         toast = s
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
-            MainActor.assumeIsolated { if self?.toast == s { self?.toast = nil } }
+        toastGeneration += 1
+        let generation = toastGeneration
+        AccessibilityNotification.Announcement(s).post()
+        DispatchQueue.main.asyncAfter(deadline: .now() + (error ? 6 : 2.2)) { [weak self] in
+            MainActor.assumeIsolated { if self?.toastGeneration == generation { self?.toast = nil } }
         }
     }
+
+    func flash(_ o: Actions.Outcome) { flash(o.text, error: o.error) }
 }

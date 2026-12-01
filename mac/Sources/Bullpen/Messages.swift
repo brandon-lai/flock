@@ -1,32 +1,47 @@
 import BullpenCore
 import SwiftUI
 
+/// An action on one message. The same list fills the hover toolbar, the right-click menu and the VoiceOver actions,
+/// so nothing is reachable only by pointing.
+struct MessageTool: Identifiable {
+    var symbol: String
+    var label: String
+    var action: () -> Void
+    var id: String { label }
+}
+
 /// One Slack message: avatar gutter, bold sender and time, then content. Follow-ups from the same sender
 /// drop the header and show the time in the gutter on hover.
-struct MessageFrame<Content: View, Tools: View>: View {
+struct MessageFrame<Content: View>: View {
     var who: Avatar.Who
     var name: String
     var tag: String?
     var at: Date
     var header: Bool
     var highlight: Color?
+    var dimAvatar: Bool
     var onName: (() -> Void)?
+    var tools: [MessageTool]
     @ViewBuilder var content: Content
-    @ViewBuilder var tools: Tools
     @State private var hovering = false
+    @FocusState private var toolFocus: String?
 
-    init(who: Avatar.Who, name: String, tag: String? = nil, at: Date, header: Bool, highlight: Color? = nil, onName: (() -> Void)? = nil,
-         @ViewBuilder content: () -> Content, @ViewBuilder tools: () -> Tools) {
+    init(who: Avatar.Who, name: String, tag: String? = nil, at: Date, header: Bool, highlight: Color? = nil, dimAvatar: Bool = false,
+         onName: (() -> Void)? = nil, tools: [MessageTool] = [], @ViewBuilder content: () -> Content) {
         self.who = who
         self.name = name
         self.tag = tag
         self.at = at
         self.header = header
         self.highlight = highlight
+        self.dimAvatar = dimAvatar
         self.onName = onName
+        self.tools = tools
         self.content = content()
-        self.tools = tools()
     }
+
+    /// Pointing at the message, or tabbing onto one of its tools with keyboard navigation on.
+    private var active: Bool { hovering || toolFocus != nil }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -40,12 +55,13 @@ struct MessageFrame<Content: View, Tools: View>: View {
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                         .fixedSize()
-                        .opacity(hovering ? 1 : 0)
+                        .opacity(active ? 1 : 0)
                         .frame(width: Metrics.avatar, alignment: .trailing)
                         .padding(.top, 3)
                         .accessibilityHidden(true)
                 }
             }
+            .opacity(dimAvatar ? 0.5 : 1)
             .frame(width: Metrics.avatar, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
                 if header {
@@ -77,24 +93,52 @@ struct MessageFrame<Content: View, Tools: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(highlight ?? (hovering ? Palette.hover : Color.clear))
         .overlay(alignment: .topTrailing) {
-            if hovering, Tools.self != EmptyView.self {
-                HStack(spacing: 0) { tools }
-                    .padding(2)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.background))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.rule, lineWidth: 1))
-                    .shadow(color: Palette.shadow.opacity(0.1), radius: 4, y: 2)
-                    .offset(x: -16, y: -12)
+            // Always laid out so keyboard navigation can reach it; shown while pointed at or focused.
+            if !tools.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(tools) { tool in
+                        IconButton(symbol: tool.symbol, label: tool.label, action: tool.action)
+                            .focused($toolFocus, equals: tool.id)
+                    }
+                }
+                .padding(2)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.background))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.rule, lineWidth: 1))
+                .shadow(color: Palette.shadow.opacity(0.1), radius: 4, y: 2)
+                .offset(x: -16, y: -12)
+                .opacity(active ? 1 : 0)
+                .allowsHitTesting(active)
+                // VoiceOver gets the same tools as named actions on the message.
+                .accessibilityHidden(true)
             }
         }
         .onHover { hovering = $0 }
-        .zIndex(hovering ? 1 : 0)
+        .zIndex(active ? 1 : 0)
+        .accessibilityElement(children: .contain)
+        .modifier(ToolMenu(tools: tools))
     }
 }
 
-extension MessageFrame where Tools == EmptyView {
-    init(who: Avatar.Who, name: String, tag: String? = nil, at: Date, header: Bool, highlight: Color? = nil, onName: (() -> Void)? = nil,
-         @ViewBuilder content: () -> Content) {
-        self.init(who: who, name: name, tag: tag, at: at, header: header, highlight: highlight, onName: onName, content: content, tools: { EmptyView() })
+/// Right-click and VoiceOver's actions menu for a message's tools.
+private struct ToolMenu: ViewModifier {
+    var tools: [MessageTool]
+
+    func body(content: Content) -> some View {
+        if tools.isEmpty {
+            content
+        } else {
+            content
+                .contextMenu {
+                    ForEach(tools) { tool in
+                        Button(action: tool.action) { Label(tool.label, systemImage: tool.symbol) }
+                    }
+                }
+                .accessibilityActions {
+                    ForEach(tools) { tool in
+                        Button(tool.label, action: tool.action)
+                    }
+                }
+        }
     }
 }
 
@@ -159,6 +203,7 @@ struct DMHeader: View {
     private var subtitle: String {
         var parts = [t.provider.name, t.project]
         if let b = t.branch { parts.append(b) }
+        if t.state != .idle { parts.append(Presence.words(t.state)) }
         switch (t.live, t.host) {
         case (true, .terminal): parts.append("open in a terminal")
         case (true, .editor): parts.append("open in an editor")
@@ -176,9 +221,6 @@ struct ChatList: View {
     private var t: AgentThread { thread }
 
     enum Row: Identifiable {
-        case intro
-        case earlier
-        case day(Date)
         case user(ChatItem, header: Bool)
         case agent(ChatItem, header: Bool)
         case work(ChatItem, header: Bool)
@@ -186,35 +228,33 @@ struct ChatList: View {
 
         var id: String {
             switch self {
-            case .intro: "intro"
-            case .earlier: "earlier"
-            case .day(let d): "day-\(Int(Calendar.current.startOfDay(for: d).timeIntervalSince1970))"
             case .user(let i, _), .agent(let i, _), .work(let i, _), .note(let i): i.id
             }
         }
     }
 
-    static func rows(_ items: [ChatItem], midway: Bool) -> [Row] {
-        var out: [Row] = [midway ? .earlier : .intro]
-        var lastDay: Date?
+    /// One section per day, so each day's pill pins under the header while its messages scroll by.
+    static func days(_ items: [ChatItem]) -> [DayGroup<Row>] {
+        var out: [DayGroup<Row>] = []
         var lastSender: ChatItem.Kind?
         var lastAt = Date.distantPast
         for it in items {
             let day = Calendar.current.startOfDay(for: it.at)
             var newDay = false
-            if day != lastDay {
-                out.append(.day(it.at))
-                lastDay = day
+            if out.last?.date != day {
+                out.append(DayGroup(date: day, items: []))
                 newDay = true
             }
             let sender: ChatItem.Kind = it.kind == .work ? .agent : it.kind
             let header = newDay || sender != lastSender || it.at.timeIntervalSince(lastAt) > 300
+            let row: Row
             switch it.kind {
-            case .user: out.append(.user(it, header: header))
-            case .agent: out.append(.agent(it, header: header))
-            case .work: out.append(.work(it, header: header))
-            case .note: out.append(.note(it))
+            case .user: row = .user(it, header: header)
+            case .agent: row = .agent(it, header: header)
+            case .work: row = .work(it, header: header)
+            case .note: row = .note(it)
             }
+            out[out.count - 1].items.append(row)
             if it.kind != .note { lastSender = sender }
             lastAt = it.at
         }
@@ -224,11 +264,30 @@ struct ChatList: View {
     var body: some View {
         let items = model.items(for: t.id)
         let midway = model.views[t.id]?.startsMidway ?? false
-        let rows = Self.rows(items, midway: midway)
+        // The question an agent is waiting on gets the needs-you highlight.
+        let asking = t.state == .needsYou ? items.last(where: { $0.kind == .agent })?.id : nil
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(rows) { row in
-                    rowView(row)
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                if midway {
+                    HStack {
+                        Spacer()
+                        Button("Load earlier messages") { model.loadEarlier(t.id) }
+                            .buttonStyle(BPButton(compact: true))
+                        Spacer()
+                    }
+                    .padding(.vertical, 14)
+                } else {
+                    DMIntro(model: model, thread: t)
+                }
+                ForEach(Self.days(items)) { day in
+                    Section {
+                        DayRule().padding(.horizontal, 20)
+                        ForEach(day.items) { row in
+                            rowView(row, asking: asking)
+                        }
+                    } header: {
+                        DayDivider(date: day.date).padding(.horizontal, 20)
+                    }
                 }
                 if let typing = typingLine {
                     HStack(spacing: 8) {
@@ -253,31 +312,20 @@ struct ChatList: View {
         return a.map { "\(t.provider.name) is working · \($0)" } ?? "\(t.provider.name) is working"
     }
 
-    @ViewBuilder private func rowView(_ row: Row) -> some View {
+    private func copyText(_ text: String) -> [MessageTool] {
+        [MessageTool(symbol: "doc.on.doc", label: "Copy text") { Actions.copy(text); model.flash("Copied") }]
+    }
+
+    @ViewBuilder private func rowView(_ row: Row, asking: String?) -> some View {
         switch row {
-        case .intro:
-            DMIntro(model: model, thread: t)
-        case .earlier:
-            HStack {
-                Spacer()
-                Button("Load earlier messages") { model.loadEarlier(t.id) }
-                    .buttonStyle(BPButton(compact: true))
-                Spacer()
-            }
-            .padding(.vertical, 14)
-        case .day(let d):
-            DayDivider(date: d).padding(.horizontal, 20)
         case .user(let it, let header):
-            MessageFrame(who: .you, name: Avatar.yourName, at: it.at, header: header) {
+            MessageFrame(who: .you, name: Avatar.yourName, at: it.at, header: header, tools: copyText(it.text)) {
                 MarkdownText(text: it.text, limit: 14)
-            } tools: {
-                IconButton(symbol: "doc.on.doc", label: "Copy text") { Actions.copy(it.text); model.flash("Copied") }
             }
         case .agent(let it, let header):
-            MessageFrame(who: .agent(t.provider), name: t.provider.name, at: it.at, header: header, onName: { model.profile = t.id }) {
+            MessageFrame(who: .agent(t.provider), name: t.provider.name, at: it.at, header: header,
+                         highlight: it.id == asking ? Palette.needsYou : nil, onName: { model.profile = t.id }, tools: copyText(it.text)) {
                 MarkdownText(text: it.text, limit: it.final ? 40 : 14)
-            } tools: {
-                IconButton(symbol: "doc.on.doc", label: "Copy text") { Actions.copy(it.text); model.flash("Copied") }
             }
         case .work(let it, let header):
             MessageFrame(who: .agent(t.provider), name: t.provider.name, at: it.at, header: header, onName: { model.profile = t.id }) {
@@ -378,6 +426,7 @@ struct ComposerArea: View {
                 Composer(text: Binding(get: { model.data.drafts[key] ?? "" }, set: { model.data.drafts[key] = $0.isEmpty ? nil : $0 }),
                          placeholder: replyTo == nil ? "Message \(t.provider.name) · \(t.project)" : "Reply…",
                          blocked: model.sendBlock(t) == .working ? "\(t.provider.name) is working. You can send when it's done." : nil,
+                         blockedHint: "\(t.provider.name) is working. Your draft is saved.",
                          autonomy: autonomyBinding) {
                     model.send(model.data.drafts[key] ?? "", to: t.id, replyTo: replyTo)
                 }
@@ -424,7 +473,10 @@ struct Notice: View {
 struct Composer: View {
     @Binding var text: String
     var placeholder: String
+    /// Why sending is off right now. Typing still saves the draft.
     var blocked: String?
+    /// What the hint under the field says while blocked and there's a draft.
+    var blockedHint: String? = nil
     var autonomy: Binding<Autonomy>?
     var leading: AnyView? = nil
     var send: () -> Void
@@ -450,6 +502,7 @@ struct Composer: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 8)
                     .accessibilityLabel(placeholder)
+                    .accessibilityHint(blocked ?? "")
                     .onKeyPress(.return, phases: .down) { press in
                         if press.modifiers.contains(.shift) || press.modifiers.contains(.option) { return .ignored }
                         submit()
@@ -474,10 +527,12 @@ struct Composer: View {
                     .help("What the agent may do when you message it from Bullpen")
                 }
                 Spacer()
-                Text("Return to send · Shift-Return for a new line")
+                Text(hint)
                     .font(Typeface.lato(11))
                     .foregroundStyle(Palette.muted)
-                    .opacity(focused && !text.isEmpty ? 1 : 0)
+                    .lineLimit(1)
+                    .opacity(showHint ? 1 : 0)
+                    .accessibilityHidden(!showHint)
                 Button(action: submit) {
                     Image(systemName: "paperplane.fill")
                         .font(.system(size: 13, weight: .semibold))
@@ -498,6 +553,14 @@ struct Composer: View {
     }
 
     private var canSend: Bool { blocked == nil && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var hint: String {
+        guard let blocked else { return "Return to send · Shift-Return for a new line" }
+        return blockedHint ?? blocked
+    }
+
+    /// The keys only when Return would send; while blocked, that the draft is kept.
+    private var showHint: Bool { blocked == nil ? focused && canSend : !text.isEmpty }
 
     private func submit() {
         guard canSend else { return }

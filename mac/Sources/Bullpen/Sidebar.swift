@@ -62,7 +62,7 @@ struct RailItem: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel(badge > 0 ? "\(label), \(badge) need you" : label)
+        .accessibilityLabel(badge > 0 ? "\(label), \(Words.needYou(badge))" : label)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .onHover { hovering = $0 }
     }
@@ -271,6 +271,7 @@ struct DMRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 4)
                 if badge > 0 { CountBadge(count: badge) }
+                else if t.state == .failed, !muted { ErrorBadge() }
                 else if muted { Image(systemName: "bell.slash").font(.system(size: 11)).accessibilityLabel("Muted") }
                 else if hovering { Text(When.ago(t.updated)).font(Typeface.meta) }
             }
@@ -285,8 +286,8 @@ struct DMRow: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 8)
         .onHover { hovering = $0 }
-        .help("\(t.provider.name) · \(t.project) · \(Presence.label(t.state))")
-        .accessibilityLabel("\(t.title), \(t.provider.name) in \(t.project), \(Presence.label(t.state))\(bold ? ", unread" : "")")
+        .help("\(t.title)\n\(t.provider.name) · \(t.project) · \(Presence.words(t.state))")
+        .accessibilityLabel("\(t.title), \(t.provider.name) in \(t.project), \(Presence.words(t.state))\(muted ? ", muted" : "")\(bold ? ", unread" : "")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

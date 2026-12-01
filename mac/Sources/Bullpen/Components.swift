@@ -68,7 +68,9 @@ struct Avatar: View {
     }
 }
 
-/// Slack's presence: a filled green dot while working, a hollow ring when idle, red when stopped on an error.
+/// Slack's presence, as DESIGN.md sets it: a filled green dot while the agent is working, a hollow ring otherwise.
+/// Needing you and stopping on an error are red badges and words, never a dot colour. The dot is decorative:
+/// whatever holds it says the state in words.
 struct Presence: View {
     var state: AgentState
     var ring: Color = Palette.sidebar
@@ -77,20 +79,15 @@ struct Presence: View {
 
     var body: some View {
         ZStack {
-            switch state {
-            case .working:
+            if state == .working {
                 Circle().fill(Palette.presence)
-            case .needsYou:
-                Circle().fill(Palette.needsYouRule)
-            case .failed:
-                Circle().fill(Palette.badge)
-            case .idle:
+            } else {
                 Circle().strokeBorder(idle, lineWidth: 1.5)
             }
         }
         .frame(width: size, height: size)
         .background(Circle().fill(ring).padding(-2))
-        .accessibilityLabel(Self.label(state))
+        .accessibilityHidden(true)
     }
 
     static func label(_ s: AgentState) -> String {
@@ -101,19 +98,40 @@ struct Presence: View {
         case .failed: "Stopped on an error"
         }
     }
+
+    /// The state mid-sentence: "Copilot · docs · stopped on an error".
+    static func words(_ s: AgentState) -> String { label(s).lowercased() }
 }
 
-struct CountBadge: View {
-    var count: Int
+/// The red mention badge: a count when an agent needs you, "!" when it stopped on an error.
+struct Badge: View {
+    var text: String
     var body: some View {
-        Text("\(count)")
+        Text(text)
             .font(Typeface.lato(12, .black).monospacedDigit())
             .foregroundStyle(Palette.onBadge)
             .padding(.horizontal, 6)
             .frame(minWidth: 20, minHeight: 18)
             .background(Capsule().fill(Palette.badge))
-            .accessibilityLabel("\(count) waiting")
     }
+}
+
+struct CountBadge: View {
+    var count: Int
+    var body: some View {
+        Badge(text: "\(count)").accessibilityLabel("\(count) waiting")
+    }
+}
+
+struct ErrorBadge: View {
+    var body: some View {
+        Badge(text: "!").accessibilityLabel("Stopped on an error")
+    }
+}
+
+enum Words {
+    /// "1 needs you", "2 need you".
+    static func needYou(_ n: Int) -> String { "\(n) \(n == 1 ? "needs" : "need") you" }
 }
 
 // MARK: Times
@@ -151,22 +169,49 @@ enum When {
     }
 }
 
+/// The day pill. Lists pin it as a section header so it sticks under the channel header while its day scrolls by.
+/// The rule through it is `DayRule`, the first row of the section, so the line scrolls away instead of crossing messages.
 struct DayDivider: View {
     var date: Date
+    static let height: CGFloat = 42
+
     var body: some View {
-        ZStack {
-            Rectangle().fill(Palette.rule).frame(height: 1)
-            Text(When.day(date))
-                .font(Typeface.lato(13, .bold))
-                .foregroundStyle(Palette.text)
-                .padding(.horizontal, 12)
-                .frame(height: 26)
-                .background(Capsule().fill(Palette.background))
-                .overlay(Capsule().strokeBorder(Palette.rule, lineWidth: 1))
+        Text(When.day(date))
+            .font(Typeface.lato(13, .bold))
+            .foregroundStyle(Palette.text)
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Capsule().fill(Palette.background))
+            .overlay(Capsule().strokeBorder(Palette.rule, lineWidth: 1))
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.height)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The line behind a day pill: no height of its own, drawn back up through the middle of the header above it.
+struct DayRule: View {
+    var body: some View {
+        Rectangle().fill(Palette.rule).frame(height: 1)
+            .frame(height: 0)
+            .offset(y: -DayDivider.height / 2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Items split by calendar day, in order, for one pinned section per day.
+struct DayGroup<Item>: Identifiable {
+    var date: Date
+    var items: [Item]
+    var id: Date { date }
+
+    static func make(_ items: [Item], at: (Item) -> Date) -> [DayGroup] {
+        var out: [DayGroup] = []
+        for it in items {
+            let day = Calendar.current.startOfDay(for: at(it))
+            if out.last?.date == day { out[out.count - 1].items.append(it) } else { out.append(DayGroup(date: day, items: [it])) }
         }
-        .padding(.vertical, 8)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        return out
     }
 }
 
@@ -309,7 +354,6 @@ struct Toast: View {
             .background(Capsule().fill(Color(nsColor: NSColor(hex: 0x232123))))
             .shadow(color: Palette.shadow.opacity(0.18), radius: 8, y: 3)
             .transition(.opacity)
-            .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
