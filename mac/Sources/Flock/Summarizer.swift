@@ -4,7 +4,7 @@ import Foundation
 import FoundationModels
 #endif
 
-/// Rewrites a long #review post's headline and summary with Apple's on-device model (macOS 26, Apple
+/// Rewrites a long result's headline and summary with Apple's on-device model (macOS 26, Apple
 /// Intelligence on). Nothing leaves the Mac. Short results keep the agent's own words, which are already
 /// a summary, and anything the model writes is checked against the source before it replaces them.
 @MainActor
@@ -21,29 +21,29 @@ final class Summarizer {
         return false
     }
 
-    func refine(_ post: ReviewPost) {
-        guard Self.available, post.kind == .finished, post.final.count > 700, !running.contains(post.id) else { return }
-        running.insert(post.id)
-        let prompt = Self.prompt(post)
-        let source = post.final
+    /// Rewrites the summary of a long final message. `id` is a post id, or "thread|turn" for a reply in a DM.
+    func refine(id: String, request: String, final: String, files: [String], kind: PostKind) {
+        guard Self.available, kind == .finished, final.count > 700, !running.contains(id) else { return }
+        running.insert(id)
+        let prompt = Self.prompt(request: request, final: final, files: files)
         Task { [weak self] in
             let out = await Self.generate(prompt)
             guard let self else { return }
-            self.running.remove(post.id)
-            if let out, Self.plausible(out.0, out.1, source: source) { self.onRefined?(post.id, out.0, out.1) }
+            self.running.remove(id)
+            if let out, Self.plausible(out.0, out.1, source: final) { self.onRefined?(id, out.0, out.1) }
         }
     }
 
     nonisolated static let instructions = """
-    You write the note a reviewer reads when an AI coding agent finishes a piece of work. \
+    You write the note a reader sees when an AI coding agent finishes a piece of work. \
     Use only facts from the agent's final message. Write in the past tense, about the work, not about the agent. \
     Never add advice, greetings or anything the message doesn't say.
     """
 
-    static func prompt(_ p: ReviewPost) -> String {
-        var lines = ["<request>", Extract.clip(p.prompt, 400), "</request>", "<final_message>", Extract.clip(p.final, 3500), "</final_message>"]
-        if !p.files.isEmpty {
-            lines.append("Files changed: " + p.files.prefix(8).map { ($0 as NSString).lastPathComponent }.joined(separator: ", "))
+    static func prompt(request: String, final: String, files: [String]) -> String {
+        var lines = ["<request>", Extract.clip(request, 400), "</request>", "<final_message>", Extract.clip(final, 3500), "</final_message>"]
+        if !files.isEmpty {
+            lines.append("Files changed: " + files.prefix(8).map { ($0 as NSString).lastPathComponent }.joined(separator: ", "))
         }
         lines.append("Write the headline and the summary.")
         return lines.joined(separator: "\n")

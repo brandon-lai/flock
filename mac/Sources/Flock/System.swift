@@ -6,10 +6,10 @@ import UserNotifications
 /// Banners for finished work, questions and standups. Only inside a bundled app: the notification center
 /// needs a bundle identifier, and `swift run` has none.
 final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
-    private var onOpen: (@MainActor (Destination) -> Void)?
+    private var onOpen: (@MainActor (Route) -> Void)?
 
     @MainActor
-    static func make(onOpen: @escaping @MainActor (Destination) -> Void) -> Notifier? {
+    static func make(onOpen: @escaping @MainActor (Route) -> Void) -> Notifier? {
         guard Bundle.main.bundleIdentifier != nil, Bundle.main.bundleURL.pathExtension == "app" else { return nil }
         let n = Notifier()
         n.onOpen = onOpen
@@ -19,19 +19,19 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
         return n
     }
 
-    func post(title: String, body: String, dest: Destination) {
+    func post(title: String, body: String, route: Route) {
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
-        if let d = try? JSONEncoder().encode(dest) { c.userInfo = ["dest": d.base64EncodedString()] }
-        c.threadIdentifier = dest.readKey
+        if let d = try? JSONEncoder().encode(route) { c.userInfo = ["dest": d.base64EncodedString()] }
+        c.threadIdentifier = route.readKey ?? route.kind
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler done: @escaping () -> Void) {
         let raw = response.notification.request.content.userInfo["dest"] as? String
-        let dest = raw.flatMap { Data(base64Encoded: $0) }.flatMap { try? JSONDecoder().decode(Destination.self, from: $0) }
+        let dest = raw.flatMap { Data(base64Encoded: $0) }.flatMap { try? JSONDecoder().decode(Route.self, from: $0) }
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 NSApp.activate(ignoringOtherApps: true)
@@ -49,12 +49,6 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
 }
 
 enum Actions {
-    /// What an action did, for the toast. Errors stay up longer, since they tell you what to do next.
-    struct Outcome {
-        var text: String
-        var error = false
-    }
-
     /// Brings the session's terminal or editor forward when it's open there; otherwise opens a new
     /// Terminal window that resumes it. Returns what happened, for the toast.
     @MainActor
@@ -63,7 +57,7 @@ enum Actions {
             for p in Processes.snapshot().ancestors(of: pid) {
                 if let app = NSRunningApplication(processIdentifier: p.pid), app.activationPolicy == .regular {
                     app.activate()
-                    return Outcome(text: "Switched to \(app.localizedName ?? "its window")")
+                    return .done("Switched to \(app.localizedName ?? "its window")")
                 }
             }
         }
@@ -74,10 +68,10 @@ enum Actions {
             try script.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path(percentEncoded: false))
             NSWorkspace.shared.open(url)
-            return Outcome(text: "Opening in Terminal")
+            return .done("Opening in Terminal")
         } catch {
             copy("cd \(shellQuote(cwd)) && \(t.resumeCommand)")
-            return Outcome(text: "Couldn't open Terminal. The resume command is on the clipboard.", error: true)
+            return .fail("Couldn't open Terminal. The resume command is on the clipboard.")
         }
     }
 
@@ -113,9 +107,8 @@ enum Actions {
     }
 }
 
-/// What "Show changes" opens: the diff of the files a review post touched.
-struct ChangesSheet: Identifiable, Hashable {
-    var id: String
+/// What "Show changes" opens: the diff of the files some work touched.
+struct ChangeSet: Codable {
     var title: String
     var project: String
     var text: String
@@ -123,23 +116,31 @@ struct ChangesSheet: Identifiable, Hashable {
 }
 
 enum Changes {
-    static func load(for post: ReviewPost) async -> ChangesSheet {
-        await Task.detached(priority: .userInitiated) { compute(post) }.value
+    struct Work: Sendable {
+        var title: String
+        var project: String
+        var projectPath: String
+        var files: [String]
+        var started: Date
     }
 
-    static func compute(_ post: ReviewPost) -> ChangesSheet {
-        var sheet = ChangesSheet(id: post.id, title: post.headline, project: post.project, text: "")
-        let root = post.projectPath
+    static func load(_ w: Work) async -> ChangeSet {
+        await Task.detached(priority: .userInitiated) { compute(w) }.value
+    }
+
+    static func compute(_ w: Work) -> ChangeSet {
+        var sheet = ChangeSet(title: w.title, project: w.project, text: "")
+        let root = w.projectPath
         guard Project.gitRoot(root) != nil || FileManager.default.fileExists(atPath: root + "/.git") else {
-            sheet.note = "\(post.project) isn't a git repository, so there's no diff to show. Files it touched:\n" +
-                post.files.map { "  " + $0 }.joined(separator: "\n")
+            sheet.note = "\(w.project) isn't a git repository, so there's no diff to show. Files it touched:\n" +
+                w.files.map { "  " + $0 }.joined(separator: "\n")
             return sheet
         }
-        let rel = post.files.map { f -> String in
+        let rel = w.files.map { f -> String in
             f.hasPrefix(root + "/") ? String(f.dropFirst(root.count + 1)) : f
         }
         guard !rel.isEmpty else {
-            sheet.note = "This post didn't record any file changes."
+            sheet.note = "This work didn't record any file changes."
             return sheet
         }
         var out = run(["diff", "--no-color", "HEAD", "--"] + rel, cwd: root)
@@ -152,7 +153,7 @@ enum Changes {
         }
         if out.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // Already committed: show the commits since the work started instead.
-            let since = ISO8601DateFormatter().string(from: post.started.addingTimeInterval(-60))
+            let since = ISO8601DateFormatter().string(from: w.started.addingTimeInterval(-60))
             out = run(["log", "--no-color", "-p", "--since=\(since)", "--format=commit %h  %s", "--"] + rel, cwd: root)
             if out.isEmpty {
                 sheet.note = "No uncommitted changes and no commits to these files since the work started. They may have been reverted."

@@ -9,9 +9,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "FlockCore", linkerSettings: [.linkedLibrary("sqlite3")]),
-        // Fonts are copied into Flock.app/Contents/Resources by scripts/bundle.sh, and read
+        // The interface (ui/dist) is copied into Flock.app/Contents/Resources/ui by scripts/bundle.sh, and read
         // from the source tree under `swift run`; SwiftPM resource bundles break codesigning.
-        .executableTarget(name: "Flock", dependencies: ["FlockCore"], exclude: ["Resources"]),
+        .executableTarget(name: "Flock", dependencies: ["FlockCore"]),
         .testTarget(name: "FlockCoreTests", dependencies: ["FlockCore"], resources: [.copy("Fixtures")]),
     ],
     swiftLanguageModes: [.v5]
