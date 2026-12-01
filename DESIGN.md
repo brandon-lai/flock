@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Bullpen
+name: Flock
 description: >
   A Slack-style workspace where every Claude Code, Codex and Copilot thread on your
   Mac is a direct message, finished work lands in #review as a post you approve or
@@ -63,6 +63,7 @@ colors:
   badge: "#b51f27"
   needs-you: "#fff0da"
   on-needs-you: "#4c3200"
+  open-tint: "#e9f0f7"
   focus-ring: "#0067ab"
   dark-background: "#171517"
   dark-surface: "#232123"
@@ -218,7 +219,7 @@ components:
     size: 36px
 ---
 
-# Bullpen design
+# Flock design
 
 ## Overview
 
@@ -227,10 +228,10 @@ three to ten coding agents running on long tasks in terminals, editors and the
 background. They don't watch the agents. They come back between meetings, at
 lunch and first thing in the morning, and want to know what got done, what needs
 an answer, and what is still going, then answer, approve and get back to work.
-Office light by day, a dark room some evenings: Bullpen follows the system
+Office light by day, a dark room some evenings: Flock follows the system
 appearance.
 
-**Mechanism in one sentence.** Bullpen reads every agent's own session log, shows
+**Mechanism in one sentence.** Flock reads every agent's own session log, shows
 each thread as a direct message you can keep talking in, and when an agent
 finishes a stretch of work it posts the result to #review, where you approve it or
 reply in a thread and the reply goes back to that agent.
@@ -242,7 +243,7 @@ workspace rail, channels with `#`, direct messages with presence dots, bold
 sender names over 15px Lato, a day divider pill that sticks, a hover toolbar on
 every message, reaction pills, "3 replies" under a post that opens a thread
 pane on the right, a composer with a green send button, ⌘K to jump anywhere.
-Bullpen uses the vocabulary, not the brand: no Slack logo, no Slack name, and its
+Flock uses the vocabulary, not the brand: no Slack logo, no Slack name, and its
 own colour ramps (built in OKLCH, tinted, with no pure white) rather than
 Slack's hex values.
 
@@ -264,12 +265,14 @@ agent appears in #review: a bold headline in the agent's words, a two-line
 summary, a compact attachment with a left rule listing the files it touched and
 the commands it ran, and a row of actions: **Approve** (green), **Reply in
 thread**, **Show changes**, **Open in Terminal**. Approving adds a check-mark
-reaction pill and dims the post; replying opens the thread pane, sends your reply
+reaction pill and dims the post to muted text (never opacity), leaving it in
+place until you leave the channel so it doesn't vanish under the pointer;
+replying opens the thread pane, sends your reply
 to that agent, and the agent's next result threads under it as a reply. On the web
 the same post is the hero, and clicking Approve or Reply works.
 
 **Mirror test.** A neighbouring agent-manager PRD lands on a dark dashboard with
-neon status chips, a kanban of agent cards and a terminal font. Bullpen is a
+neon status chips, a kanban of agent cards and a terminal font. Flock is a
 light, aubergine, message-first workspace in a humanist sans, with no cards as
 layout and no terminal costume, because the PRD asked for a messages platform.
 
@@ -299,14 +302,22 @@ two avatar hues, clay (42) and indigo (282). Every text pair below was measured.
 - **Selected row, blue-600 (#0067ab)** with gray-25 text, 5.82:1, as in the
   classic theme. Links are blue-600 on the pane (5.82:1) and blue-300 in dark
   (10.49:1). The focus ring is blue-600 in light and blue-300 in dark.
-- **Presence, green-500.** A filled dot means the agent is working right now.
-  A hollow ring means idle. A red badge with a count means it needs you.
+- **Presence, green-500.** A filled dot means the agent is working right now
+  and a hollow ring means it isn't, so the shape carries the state, not the
+  colour. A red badge with a count means it needs you; a stopped agent gets a
+  red "!" badge. Tooltips, VoiceOver labels and the quick switcher spell the
+  state out, so no state lives in a dot colour alone.
 - **Pane.** gray-25 (#fdfcfd), never pure white. Text gray-900 (15.62:1), muted
   gray-600 (5.89:1, and 5.41:1 on the gray-100 hover row). gray-500 is 3.89:1
   and never carries text. Dark: gray-950 pane, gray-100 text (16.31:1), gray-400
   muted (7.03:1; 6.19:1 on gray-900).
 - **Needs you, amber-100** behind the message, amber-800 text on the label
-  (10.62:1). Dark: amber-900 with amber-200 (11.86:1).
+  (10.62:1). Dark: amber-900 with amber-200 (11.86:1). Amber marks only an
+  open question in #review and the DM message an agent is waiting on, never
+  a post that is merely new.
+- **Open thread, blue-600 at 8%** (`open-tint`, #e9f0f7 on the pane): the post
+  whose thread is open gets this neutral selected tint, not amber. "Sent back"
+  and "Answered" are neutral pills; green stays for Approve.
 - **Avatars.** Claude Code clay-600, Codex gray-800, Copilot indigo-600, each
   with a gray-25 glyph (6.24:1, 11.55:1, 6.24:1). Provider identity is the avatar
   colour plus its name; it is never the only signal.
@@ -370,8 +381,10 @@ the radii stay concentric.
 - **Message row.** Hover fills gray-50 and shows the floating toolbar (react,
   reply in thread, open in terminal, more). Agent work between messages is one
   collapsed line ("Edited 3 files, ran 5 commands") that expands in place.
-- **Review card.** Headline (Black 15), summary (2 lines), an attachment with
-  the files and commands, and the action row. Status reads as a reaction pill:
+- **Review card.** Headline (Black 15), summary (2 lines), a bordered
+  attachment listing the first three files with an "and N more" disclosure,
+  the counts and duration, and the action row. On the web, Approve and the
+  "Approved. Reopen" pill replace each other and keyboard focus follows. Status reads as a reaction pill:
   a check for approved, a speech bubble for "changes requested", and a thread
   footer "N replies, last reply 5m ago".
 - **Standup message.** Posted by "Standup" at the scheduled time: a one-line
@@ -381,7 +394,7 @@ the radii stay concentric.
   focus. Return sends, Shift-Return adds a line. The send button turns green
   only when there is text. When an agent is open in a terminal or editor,
   the composer is replaced by a notice and an **Open in Terminal** button:
-  Bullpen never types into someone else's live session.
+  Flock never types into someone else's live session.
 - **Typing indicator.** "Claude Code is working · Editing cart.ts" under the
   last message, with three dots that fade in sequence (a fade only, under
   reduced motion).
@@ -408,4 +421,27 @@ the radii stay concentric.
 
 ## Verification notes
 
-Filled in after the render pass.
+- **Renders.** The Mac app renders every screen light and dark from demo data
+  (`swift run Flock --snapshot <dir>`, 36 captures). The web page was captured
+  at 1440, 768 and 390, light and dark, with the thread, the Changes dialog,
+  the Terminal popover, an answered question, an approved post and the 404
+  open. No element passes the viewport or the frame that holds it.
+- **Lowest contrast pairs.** Web: blue-600 links on the open-thread tint,
+  5.18:1 (#0067ab on #e9f0f7). Mac: gray-600 muted text on the gray-100 hover
+  row, 5.41:1. Measured with `contrast.mjs` on every open state in both
+  schemes, zero failures. The hero's message pane scrolls, so it was measured
+  with its panes expanded: text scrolled out of that pane is clipped, and the
+  tool otherwise measures it against the aubergine band behind the window.
+- **Keyboard.** Every Tab stop on the page draws a ring and has a name. Escape
+  closes the Changes dialog, the Terminal popover and the thread pane, and
+  focus returns to the control that opened each. The button's `outline-none`
+  was removed because in Tailwind 4 it cancelled the focus ring.
+- **Known lint findings.** sloplint gate 20 (no Hallmark stamp) is hallmark's
+  own bookkeeping. Its WARN 58 on the 11-word h1 is kept: the two lines are the
+  product's thesis. The motion scan scores 84; its two "dropdown has no
+  transition" findings (`ui/dialog.tsx`, `ui/popover.tsx`) are false positives,
+  because both animate through Base UI's `data-starting-style` and
+  `data-ending-style`, with opacity and a 0.96 scale over 200ms in and 150ms out.
+- **Accepted.** The sticky "Today" pill sits over the text scrolling beneath
+  it, as Slack's does. The live hero scrolls to the newest post as it arrives,
+  so the top post can be partly scrolled off.
