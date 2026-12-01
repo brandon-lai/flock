@@ -450,14 +450,14 @@ struct Attachment: View {
                         .font(Typeface.small).foregroundStyle(Palette.muted).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 14) {
-                    // Counts never wrap; in a narrow thread pane the branch truncates instead.
-                    if !post.files.isEmpty {
-                        Label("\(post.files.count) \(post.files.count == 1 ? "file" : "files")", systemImage: "doc").fixedSize()
+                // Counts never wrap. When the branch won't fit beside them (the thread pane),
+                // it drops to its own line, as on the web, rather than shrinking to "fix…ch".
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) { counts; branch }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 14) { counts }
+                        branch
                     }
-                    if post.commands > 0 { Label("\(post.commands) \(post.commands == 1 ? "command" : "commands")", systemImage: "terminal").fixedSize() }
-                    Label(Self.duration(post.ended.timeIntervalSince(post.started)), systemImage: "clock").fixedSize()
-                    if let b = post.branch { Label(b, systemImage: "arrow.triangle.branch").lineLimit(1).truncationMode(.middle) }
                 }
                 .font(Typeface.lato(12))
                 .foregroundStyle(Palette.muted)
@@ -472,6 +472,20 @@ struct Attachment: View {
         .frame(maxWidth: 640, alignment: .leading)
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.rule, lineWidth: 1))
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder private var counts: some View {
+        if !post.files.isEmpty {
+            Label("\(post.files.count) \(post.files.count == 1 ? "file" : "files")", systemImage: "doc").fixedSize()
+        }
+        if post.commands > 0 { Label("\(post.commands) \(post.commands == 1 ? "command" : "commands")", systemImage: "terminal").fixedSize() }
+        Label(Self.duration(post.ended.timeIntervalSince(post.started)), systemImage: "clock").fixedSize()
+    }
+
+    @ViewBuilder private var branch: some View {
+        if let b = post.branch {
+            Label(b, systemImage: "arrow.triangle.branch").lineLimit(1).truncationMode(.middle).help(b)
+        }
     }
 
     private var files: some View {
@@ -494,7 +508,7 @@ struct Attachment: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9, weight: .bold))
                             .rotationEffect(.degrees(showFiles ? 90 : 0))
-                        Text("and \(rest) more")
+                        Text(showFiles ? "Show fewer" : "and \(rest) more")
                     }
                     .font(Typeface.lato(12, .bold))
                     .foregroundStyle(Palette.link)
@@ -502,7 +516,7 @@ struct Attachment: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
-                .accessibilityLabel("and \(rest) more \(rest == 1 ? "file" : "files")")
+                .accessibilityLabel(showFiles ? "Show fewer files" : "and \(rest) more \(rest == 1 ? "file" : "files")")
                 .accessibilityValue(showFiles ? "expanded" : "collapsed")
             }
         }

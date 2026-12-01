@@ -4,6 +4,7 @@
 session as a direct message in a Slack-style workspace, posts each finished job
 to #review, and runs a daily standup so you know where every project stands.**
 
+- Site: https://flock-flame.vercel.app
 - Download: [Flock.zip](https://github.com/brandon-lai/flock/releases/latest/download/Flock.zip)
   (macOS 14 or later, Apple silicon)
 - Design: [DESIGN.md](DESIGN.md)

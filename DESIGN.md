@@ -445,3 +445,13 @@ the radii stay concentric.
 - **Accepted.** The sticky "Today" pill sits over the text scrolling beneath
   it, as Slack's does. The live hero scrolls to the newest post as it arrives,
   so the top post can be partly scrolled off.
+- **Review.** A fresh-eyes reviewer with no build context gave round 1 a
+  `fix` verdict with 12 findings. All 12 were fixed on the Mac and the web,
+  and round 2 returned `ship`. Its two LOW notes were fixed after that:
+  - In a narrow thread pane the branch drops to its own line (with a tooltip)
+    instead of shrinking to "fix…ch".
+  - The file disclosure reads "Show fewer" when open on both platforms.
+    Message text keeps "Show less", because files are counted and text isn't.
+- **Production.** https://flock-flame.vercel.app was probed live at 1440 and
+  390: no sideways scroll and no spill. Its 30 Tab stops all draw a ring and
+  have a name.
