@@ -1,0 +1,11 @@
+.DS_Store
+/mac/.build/
+/mac/.swiftpm/
+/dist/
+node_modules/
+.next/
+.vercel
+.env
+.env.*
+!.env.example
+*.log

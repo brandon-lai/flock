@@ -1,0 +1,16 @@
+{"type": "session.start", "id": "e1", "timestamp": "2026-11-30T11:00:00.000Z", "data": {"context": {"cwd": "/tmp/bullpen-fixture/shop"}, "selectedModel": "claude-sonnet-5"}}
+{"type": "user.message", "id": "e2", "timestamp": "2026-11-30T11:00:01.000Z", "data": {"content": "Write release notes for 2.4"}}
+{"type": "assistant.turn_start", "id": "e3", "timestamp": "2026-11-30T11:00:02.000Z", "data": {}}
+{"type": "assistant.message", "id": "e4", "timestamp": "2026-11-30T11:00:03.000Z", "data": {"messageId": "m1", "content": "I'll read the changelog first.", "toolRequests": [{"toolCallId": "k1", "name": "view"}]}}
+{"type": "tool.execution_start", "id": "e5", "timestamp": "2026-11-30T11:00:03.100Z", "data": {"toolCallId": "k1", "toolName": "view", "arguments": {"path": "/tmp/bullpen-fixture/shop/CHANGELOG.md"}}}
+{"type": "tool.execution_complete", "id": "e6", "timestamp": "2026-11-30T11:00:03.300Z", "data": {"toolCallId": "k1", "success": true}}
+{"type": "subagent.started", "id": "e7", "timestamp": "2026-11-30T11:00:04.000Z", "data": {"agentId": "sub1"}}
+{"type": "assistant.message", "id": "e8", "timestamp": "2026-11-30T11:00:05.000Z", "data": {"agentId": "sub1", "messageId": "m-sub", "content": "subagent chatter"}}
+{"type": "permission.requested", "id": "e9", "timestamp": "2026-11-30T11:00:06.000Z", "data": {"permissionRequest": {"kind": "write"}}}
+{"type": "permission.completed", "id": "e10", "timestamp": "2026-11-30T11:00:09.000Z", "data": {}}
+{"type": "tool.execution_start", "id": "e11", "timestamp": "2026-11-30T11:00:10.000Z", "data": {"toolCallId": "k2", "toolName": "create", "arguments": {"path": "/tmp/bullpen-fixture/shop/RELEASE.md", "file_text": "..."}}}
+{"type": "tool.execution_complete", "id": "e12", "timestamp": "2026-11-30T11:00:10.500Z", "data": {"toolCallId": "k2", "success": true}}
+{"type": "assistant.message", "id": "e13", "timestamp": "2026-11-30T11:00:12.000Z", "data": {"messageId": "m2", "content": "Release notes are in RELEASE.md, grouped into Features, Fixes and Breaking changes.", "toolRequests": []}}
+{"type": "assistant.turn_end", "id": "e14", "timestamp": "2026-11-30T11:00:12.100Z", "data": {}}
+{"type": "user.message", "id": "e15", "timestamp": "2026-11-30T11:00:13.000Z", "data": {"content": "continue", "source": "autopilot"}}
+{"type": "session.task_complete", "id": "e16", "timestamp": "2026-11-30T11:00:20.000Z", "data": {"summary": "Wrote RELEASE.md for 2.4 with 14 entries across three sections."}}
