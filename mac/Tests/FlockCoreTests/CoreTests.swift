@@ -341,6 +341,24 @@ final class DiscoveryTests: XCTestCase {
         XCTAssertTrue(m.poll().changed.isEmpty, "a second poll with no writes reads nothing")
     }
 
+    func testTitlesFromBlockScalarsCommandsAndPaths() throws {
+        let ws = Discovery.yaml(text: "id: x\nname: |-\n  /build [File: Skill Receipts PRD.pdf; ref=file_1]\n\n  <t3_context version=\"1\">\ncwd: /tmp/a\n")
+        XCTAssertEqual(ws["cwd"], "/tmp/a")
+        XCTAssertEqual(ws["name"], "/build [File: Skill Receipts PRD.pdf; ref=file_1]\n\n<t3_context version=\"1\">")
+        XCTAssertEqual(Monitor.cleanTitle(ws["name"]!), "/build Skill Receipts PRD.pdf")
+        XCTAssertEqual(Monitor.cleanTitle(#"/build /Users/me/Downloads/PRD\ Kairo.pdf"#), "/build PRD Kairo.pdf")
+        let orca = "You are working inside Orca, a dispatched worker.\n\n=== CLI ===\norca send\n\n=== TASK ===\nRun the /build skill on \"/Users/me/Downloads/Skill Receipts PRD.pdf\" (19 pages)."
+        XCTAssertEqual(Monitor.taskBlock(orca).map(Monitor.cleanTitle), "Run the /build skill on \"Skill Receipts PRD.pdf\" (19 pages).")
+        XCTAssertNil(Monitor.taskBlock("Fix the TASK === parser"))
+        let head = FileManager.default.temporaryDirectory.appendingPathComponent("head-\(UUID().uuidString).jsonl")
+        let event = try JSONSerialization.data(withJSONObject: ["type": "user.message", "data": ["content": orca + "\nMore."]])
+        try (event + Data("\n".utf8)).write(to: head)
+        XCTAssertEqual(Monitor.headTask(head.path), "Run the /build skill on \"/Users/me/Downloads/Skill Receipts PRD.pdf\" (19 pages).")
+        XCTAssertEqual(Monitor.cleanTitle("[Orca: first run rules.]\n\n## First run"), "First run")
+        XCTAssertTrue(Monitor.isBareCommand("/refine"))
+        XCTAssertFalse(Monitor.isBareCommand("/build PRD.pdf"))
+    }
+
     func testCompressedCodexThreadsComeFromTheHistoryDatabase() throws {
         let id = "019a0000-0000-7000-8000-0000000000aa"
         let rollout = home + "/.codex/sessions/2026/11/20/rollout-2026-11-20T10-00-00-\(id).jsonl"

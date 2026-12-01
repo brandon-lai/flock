@@ -3,6 +3,24 @@ import Foundation
 /// Captions for tool calls: verb first, lower case, short enough for a typing indicator
 /// ("Codex is running npm test…"). The shell classifier follows deskmates' (MIT, same author).
 public enum Steps {
+    /// One line for a run of steps: "Edited 3 files, ran 2 commands".
+    public static func caption(_ steps: [Step]) -> String {
+        let edits = Set(steps.filter { $0.kind == .edit }.compactMap { $0.path ?? $0.label })
+        let runs = steps.filter { $0.kind == .run }.count
+        let reads = steps.filter { $0.kind == .read || $0.kind == .search }.count
+        let web = steps.filter { $0.kind == .web }.count
+        let other = steps.count - steps.filter { [.edit, .run, .read, .search, .web].contains($0.kind) }.count
+        var parts: [String] = []
+        if !edits.isEmpty { parts.append(edits.count == 1 ? "Edited \((edits.first! as NSString).lastPathComponent)" : "Edited \(edits.count) files") }
+        if runs > 0 { parts.append("ran \(runs) \(runs == 1 ? "command" : "commands")") }
+        if reads > 0 { parts.append("read \(reads) \(reads == 1 ? "file" : "files")") }
+        if web > 0 { parts.append("checked the web \(web == 1 ? "once" : "\(web) times")") }
+        if other > 0 { parts.append("\(other) other \(other == 1 ? "step" : "steps")") }
+        guard var s = parts.first else { return "Worked" }
+        s = s.prefix(1).uppercased() + s.dropFirst()
+        return ([s] + parts.dropFirst()).joined(separator: ", ")
+    }
+
     static func base(_ path: String) -> String {
         let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
         let name = (trimmed as NSString).lastPathComponent

@@ -262,15 +262,36 @@ public struct Discovery {
         return out
     }
 
-    /// The top-level `key: value` pairs of a small YAML file.
+    /// The top-level `key: value` pairs of a small YAML file, including `|` and `>` block scalars
+    /// (Copilot writes a long session name as `name: |-` followed by indented lines).
     static func yaml(_ path: String) -> [String: String] {
         guard let s = try? String(contentsOfFile: path, encoding: .utf8) else { return [:] }
+        return yaml(text: s)
+    }
+
+    static func yaml(text s: String) -> [String: String] {
+        let lines = s.components(separatedBy: "\n")
         var out: [String: String] = [:]
-        for line in s.split(separator: "\n") where !line.hasPrefix(" ") && !line.hasPrefix("-") {
-            guard let c = line.firstIndex(of: ":") else { continue }
+        var i = 0
+        while i < lines.count {
+            let line = lines[i]
+            i += 1
+            guard !line.hasPrefix(" "), !line.hasPrefix("-"), let c = line.firstIndex(of: ":") else { continue }
             let k = String(line[..<c])
             var v = line[line.index(after: c)...].trimmingCharacters(in: .whitespaces)
-            if v.count >= 2, (v.hasPrefix("\"") && v.hasSuffix("\"")) || (v.hasPrefix("'") && v.hasSuffix("'")) { v = String(v.dropFirst().dropLast()) }
+            if let style = v.first, style == "|" || style == ">", v.count <= 3 {
+                var block: [String] = []
+                while i < lines.count, lines[i].hasPrefix(" ") || lines[i].trimmingCharacters(in: .whitespaces).isEmpty {
+                    block.append(lines[i])
+                    i += 1
+                }
+                while let last = block.last, last.trimmingCharacters(in: .whitespaces).isEmpty { block.removeLast() }
+                let indent = block.first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.map { $0.prefix { $0 == " " }.count } ?? 0
+                let body = block.map { String($0.dropFirst(min(indent, $0.prefix { $0 == " " }.count))) }
+                v = body.joined(separator: style == "|" ? "\n" : " ")
+            } else if v.count >= 2, (v.hasPrefix("\"") && v.hasSuffix("\"")) || (v.hasPrefix("'") && v.hasSuffix("'")) {
+                v = String(v.dropFirst().dropLast())
+            }
             out[k] = v
         }
         return out

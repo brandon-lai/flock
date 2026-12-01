@@ -11,6 +11,11 @@ public struct LaunchSpec: Sendable, Hashable {
     public var resume: String?
     /// For a new Claude or Copilot session, the id to give it (both accept one up front).
     public var newSessionId: String?
+    /// Folders to put first on PATH (the boss agent gets `flock` this way), and extra environment.
+    public var path: [String] = []
+    public var env: [String: String] = [:]
+    /// More folders the agent may work in besides `cwd`.
+    public var addDirs: [String] = []
 
     public init(provider: Provider, cwd: String, prompt: String, model: String? = nil, autonomy: Autonomy,
                 resume: String? = nil, newSessionId: String? = nil) {
@@ -73,6 +78,7 @@ public enum Launcher {
             a = ["-p", "--output-format", "stream-json", "--verbose"]
             if let r = s.resume { a += ["--resume", r] } else if let id = s.newSessionId { a += ["--session-id", id] }
             if let m = s.model, !m.isEmpty { a += ["--model", m] }
+            for d in s.addDirs { a += ["--add-dir", d] }
             switch s.autonomy {
             case .readOnly: a += ["--permission-mode", "plan"]
             case .edits: a += ["--permission-mode", "acceptEdits"]
@@ -90,6 +96,7 @@ public enum Launcher {
                 }
             } else {
                 a += ["--json", "--skip-git-repo-check", "-C", s.cwd]
+                for d in s.addDirs { a += ["--add-dir", d] }
                 switch s.autonomy {
                 case .readOnly: a += ["-s", "read-only"]
                 case .edits: a += ["-s", "workspace-write"]
@@ -104,6 +111,7 @@ public enum Launcher {
             a = ["--prompt=" + s.prompt, "--output-format", "json", "--no-ask-user", "--stream", "off"]
             if let r = s.resume { a += ["--resume=" + r] } else if let id = s.newSessionId { a += ["--session-id", id] }
             if let m = s.model, !m.isEmpty { a += ["--model", m] }
+            for d in s.addDirs { a += ["--add-dir=" + d] }
             switch s.autonomy {
             // The tool flags are variadic, so the `=` form keeps the next flag from reading as a tool name.
             case .readOnly: a += ["--deny-tool=write", "--deny-tool=shell"]
@@ -198,7 +206,10 @@ public final class Runs: @unchecked Sendable {
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = cmd.arguments
         p.currentDirectoryURL = URL(fileURLWithPath: spec.cwd)
-        p.environment = Launcher.environment
+        var env = Launcher.environment
+        for (k, v) in spec.env { env[k] = v }
+        if !spec.path.isEmpty { env["PATH"] = (spec.path + [env["PATH"] ?? ""]).joined(separator: ":") }
+        p.environment = env
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe

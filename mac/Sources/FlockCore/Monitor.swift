@@ -157,13 +157,21 @@ public final class Monitor: @unchecked Sendable {
     static func thread(_ f: Found, _ b: TranscriptBuilder, spawnedPid: Int32?, now: Date, branch: (String) -> String?) -> AgentThread? {
         // A session that never got past a slash command (a bare /clear) isn't a conversation.
         guard b.items.contains(where: { $0.kind == .agent || ($0.kind == .user && !$0.text.hasPrefix("/")) }) else { return nil }
-        let firstPrompt = b.turns.first(where: { !$0.prompt.isEmpty && !$0.prompt.hasPrefix("/") })?.prompt
-        let title = [b.meta.title, f.title, firstPrompt]
-            .compactMap { $0.map(Self.cleanTitle) }
-            .first { !$0.isEmpty && !$0.hasPrefix("/") } ?? "Untitled"
+        let prompts = b.turns.map(\.prompt).filter { !$0.isEmpty }
+        let firstPrompt = prompts.first { !$0.hasPrefix("/") } ?? prompts.first
+        // A dispatched worker's first prompt is the orchestrator's preamble; the job is in its TASK block.
+        let task = b.startsMidway ? Self.headTask(f.transcript) : prompts.first.flatMap(Self.taskBlock)
+        let candidates = [task, b.meta.title, f.title, firstPrompt].compactMap { $0.map(Self.cleanTitle) }.filter { !$0.isEmpty }
+        // "/build PRD.pdf" says what the session is about; a bare "/clear" doesn't, unless it's all there is.
+        var title = candidates.first { !Self.isBareCommand($0) } ?? candidates.first ?? "Untitled"
         let cwd = f.cwd ?? b.meta.cwd ?? ""
         var t = AgentThread(provider: f.provider, sessionId: f.sessionId, title: Self.clip(title, 80), cwd: cwd,
                             created: f.created, updated: max(f.updated, b.lastEventAt ?? .distantPast))
+        // Two sessions that both ran a bare "/refine" read the same; the folder is what it was run on.
+        if Self.isBareCommand(title), !t.project.isEmpty {
+            title += " " + t.project
+            t.title = Self.clip(title, 80)
+        }
         t.transcript = f.transcript
         t.model = b.meta.model ?? f.model
         t.tokens = b.meta.tokens ?? f.tokens
@@ -197,12 +205,66 @@ public final class Monitor: @unchecked Sendable {
         return (.idle, nil)
     }
 
-    /// A prompt's first line as a title: no heading marks, links reduced to their text, tags dropped.
+    /// A prompt's first line as a title: no heading marks, links reduced to their text, tags dropped,
+    /// attachments and absolute paths reduced to their file names, and harness preambles skipped.
     public static func cleanTitle(_ raw: String) -> String {
-        var line = Discovery.firstLine(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        let text = raw.replacingOccurrences(of: #"\[File: ([^;\]]+)(?:;[^\]]*)?\]"#, with: "$1", options: .regularExpression)
+        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        // Orchestrators open with a bracketed note to the agent ("[Orca: you are in your first run …]").
+        var line = lines.first { !$0.isEmpty && !($0.hasPrefix("[") && $0.hasSuffix("]")) } ?? ""
         while line.hasPrefix("#") || line.hasPrefix(">") { line = String(line.dropFirst()).trimmingCharacters(in: .whitespaces) }
         line = Markdown.inline(line).replacingOccurrences(of: #"<[^>]*>"#, with: "", options: .regularExpression)
+        line = shortenPaths(line)
         return line.trimmingCharacters(in: CharacterSet(charactersIn: " :—-").union(.whitespaces))
+    }
+
+    /// The text after an orchestrator's `=== TASK ===` line, when a prompt has one.
+    static func taskBlock(_ prompt: String) -> String? {
+        guard let r = prompt.range(of: #"(?m)^=+ *TASK *=+ *$"#, options: .regularExpression) else { return nil }
+        let rest = prompt[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        return rest.isEmpty ? nil : rest
+    }
+
+    nonisolated(unsafe) private static var headTasks: [String: String?] = [:]
+    private static let headLock = NSLock()
+
+    /// A long transcript is read from its tail, so the opening prompt isn't in the builder. Its TASK line is
+    /// read once from the head of the file, as raw JSON, which works for every provider's format.
+    static func headTask(_ path: String) -> String? {
+        headLock.lock(); defer { headLock.unlock() }
+        if let known = headTasks[path] { return known }
+        var found: String?
+        if let h = FileHandle(forReadingAtPath: path) {
+            let data = (try? h.read(upToCount: 64 * 1024)) ?? Data()
+            try? h.close()
+            let raw = String(decoding: data, as: UTF8.self)
+            if let r = raw.range(of: #"=+ *TASK *=+ *(\\n)+"#, options: .regularExpression) {
+                let rest = raw[r.upperBound...]
+                let end = rest.range(of: #"\\n|(?<!\\)""#, options: .regularExpression)?.lowerBound ?? rest.endIndex
+                let line = String(rest[..<end])
+                found = (try? JSONDecoder().decode(String.self, from: Data(("\"" + line + "\"").utf8))) ?? line
+            }
+        }
+        headTasks[path] = .some(found)
+        return found
+    }
+
+    static func isBareCommand(_ title: String) -> Bool {
+        title.hasPrefix("/") && !title.contains(" ")
+    }
+
+    private static let pathPattern = try! NSRegularExpression(pattern: #"(?:~|/(?:Users|Volumes|private|tmp|opt|var|home))(?:/(?:\\ |[^\s/\\])+)+/?"#)
+
+    /// `/Users/me/Downloads/PRD\ Kairo.pdf` → `PRD Kairo.pdf`.
+    static func shortenPaths(_ s: String) -> String {
+        var out = s
+        let ns = s as NSString
+        for m in pathPattern.matches(in: s, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let path = ns.substring(with: m.range).replacingOccurrences(of: "\\ ", with: " ")
+            let name = path.split(separator: "/").last.map(String.init) ?? path
+            out = (out as NSString).replacingCharacters(in: m.range, with: name)
+        }
+        return out
     }
 
     static func clip(_ s: String, _ n: Int) -> String {

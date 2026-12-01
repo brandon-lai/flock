@@ -12,6 +12,8 @@ public struct ManagedAgent: Codable, Sendable, Hashable {
     public var placeholder: String
     public var firstPrompt: String
     public var error: String?
+    /// Who started it, when it wasn't you: "boss" for the boss agent.
+    public var by: String?
 
     public init(threadId: String?, provider: Provider, cwd: String, autonomy: Autonomy, model: String?, created: Date, placeholder: String,
                 firstPrompt: String) {
@@ -41,6 +43,9 @@ public struct Settings: Codable, Sendable, Hashable {
     public var refineSummaries = true
     /// On first launch, how much past work to bring into #review.
     public var backfillHours = 36
+    /// Show #review, where finished work waits for approval. Off by default: most people run agents on full auto
+    /// and read results in the DM, so a second inbox of the same results is noise.
+    public var reviewChannel = false
 
     public init() {}
 
@@ -58,6 +63,47 @@ public struct Settings: Codable, Sendable, Hashable {
         reviewChats = (try? c.decode(Bool.self, forKey: .reviewChats)) ?? d.reviewChats
         refineSummaries = (try? c.decode(Bool.self, forKey: .refineSummaries)) ?? d.refineSummaries
         backfillHours = (try? c.decode(Int.self, forKey: .backfillHours)) ?? d.backfillHours
+        reviewChannel = (try? c.decode(Bool.self, forKey: .reviewChannel)) ?? d.reviewChannel
+    }
+}
+
+/// The boss agent you talk to about the other agents. It's an ordinary Claude Code, Codex or Copilot session run in
+/// its own folder, with instructions and the `flock` command, so it can read, start and steer the rest.
+public struct BossConfig: Codable, Sendable, Hashable {
+    public var enabled = true
+    public var name = "Shepherd"
+    public var provider: Provider = .claude
+    public var model: String?
+    /// The session once you've talked to it. Starting fresh clears this.
+    public var threadId: String?
+    /// How often it checks in on its own. 0 turns check-ins off.
+    public var heartbeatMinutes = 60
+    public var lastHeartbeat: Date?
+    /// It may start, message and stop agents without asking first.
+    public var acts = true
+    /// It may change Flock itself: its interface files, and with a source folder, its code.
+    public var improveFlock = true
+    /// A checkout of Flock's source, for building new features into the app.
+    public var sourcePath: String?
+    /// Load the interface from `sourcePath/ui/dist` and reload when it changes.
+    public var devUI = false
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = BossConfig()
+        enabled = (try? c.decode(Bool.self, forKey: .enabled)) ?? d.enabled
+        name = (try? c.decode(String.self, forKey: .name)) ?? d.name
+        provider = (try? c.decode(Provider.self, forKey: .provider)) ?? d.provider
+        model = try? c.decode(String.self, forKey: .model)
+        threadId = try? c.decode(String.self, forKey: .threadId)
+        heartbeatMinutes = (try? c.decode(Int.self, forKey: .heartbeatMinutes)) ?? d.heartbeatMinutes
+        lastHeartbeat = try? c.decode(Date.self, forKey: .lastHeartbeat)
+        acts = (try? c.decode(Bool.self, forKey: .acts)) ?? d.acts
+        improveFlock = (try? c.decode(Bool.self, forKey: .improveFlock)) ?? d.improveFlock
+        sourcePath = try? c.decode(String.self, forKey: .sourcePath)
+        devUI = (try? c.decode(Bool.self, forKey: .devUI)) ?? d.devUI
     }
 }
 
@@ -79,6 +125,19 @@ public struct StoreData: Codable, Sendable {
     public var replyTargets: [String: String] = [:]
     public var drafts: [String: String] = [:]
     public var lastStandupAt: Date?
+    /// Names you gave agents and channels, by thread id or channel key.
+    public var names: [String: String] = [:]
+    /// Closed conversations and channels, and when. A conversation comes back when its agent says something newer.
+    public var hidden: [String: Date] = [:]
+    /// Profile photos, by thread id or channel key: a file name in `avatars/`.
+    public var avatars: [String: String] = [:]
+    /// The interface's own preferences (theme, layout), kept as the JSON it sends.
+    public var ui: String?
+    public var boss = BossConfig()
+    /// Messages waiting for a busy agent to finish, by thread id.
+    public var queued: [String: [String]] = [:]
+    /// Short summaries of long replies, by turn id ("thread|turn").
+    public var digests: [String: Digest] = [:]
 
     public init() {}
 
@@ -98,6 +157,32 @@ public struct StoreData: Codable, Sendable {
         replyTargets = (try? c.decode([String: String].self, forKey: .replyTargets)) ?? [:]
         drafts = (try? c.decode([String: String].self, forKey: .drafts)) ?? [:]
         lastStandupAt = try? c.decode(Date.self, forKey: .lastStandupAt)
+        names = (try? c.decode([String: String].self, forKey: .names)) ?? [:]
+        hidden = (try? c.decode([String: Date].self, forKey: .hidden)) ?? [:]
+        avatars = (try? c.decode([String: String].self, forKey: .avatars)) ?? [:]
+        ui = try? c.decode(String.self, forKey: .ui)
+        boss = (try? c.decode(BossConfig.self, forKey: .boss)) ?? BossConfig()
+        queued = (try? c.decode([String: [String]].self, forKey: .queued)) ?? [:]
+        digests = (try? c.decode([String: Digest].self, forKey: .digests)) ?? [:]
+        // Archive was v1's "hide": carry it over.
+        for id in archived where hidden[id] == nil { hidden[id] = installedAt }
+        archived = []
+    }
+}
+
+/// A long reply boiled down: what Flock shows above the full text.
+public struct Digest: Codable, Sendable, Hashable {
+    public var headline: String
+    public var summary: String
+    /// Written by the on-device model rather than extracted.
+    public var refined: Bool
+    public var at: Date
+
+    public init(headline: String, summary: String, refined: Bool, at: Date) {
+        self.headline = headline
+        self.summary = summary
+        self.refined = refined
+        self.at = at
     }
 }
 
@@ -130,6 +215,9 @@ public enum Store {
         // Keep the file small: the last 600 posts and 60 standups are plenty to scroll back through.
         if s.posts.count > 600 { s.posts.removeFirst(s.posts.count - 600) }
         if s.standups.count > 60 { s.standups.removeFirst(s.standups.count - 60) }
+        if s.digests.count > 800 {
+            for (k, _) in s.digests.sorted(by: { $0.value.at < $1.value.at }).prefix(s.digests.count - 800) { s.digests[k] = nil }
+        }
         try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
         try encoder().encode(s).write(to: URL(fileURLWithPath: path), options: .atomic)
     }

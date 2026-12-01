@@ -13,6 +13,9 @@ public enum Provider: String, Codable, CaseIterable, Sendable, Identifiable, Has
         }
     }
 
+    /// The name in meta lines ("Claude · atlas-web"), where the full product name is noise.
+    public var shortName: String { self == .claude ? "Claude" : name }
+
     public var executable: String {
         switch self {
         case .claude: "claude"
