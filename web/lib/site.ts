@@ -1,12 +1,12 @@
 export const site = {
   name: "Flock",
-  title: "Flock: your coding agents, in a workspace you already know",
+  title: "Flock: every coding agent is a DM",
   description:
-    "A Mac app that turns every Claude Code, Codex and GitHub Copilot session into a direct message, posts finished work to #review for you to approve or send back, and writes a daily standup.",
+    "A Slack-style Mac app for Claude Code, Codex and GitHub Copilot. Every session is a DM, finished work is filed under its project's channel, a standup runs on your schedule, and Shepherd, a boss agent, keeps the rest moving.",
   repo: "https://github.com/brandon-lai/flock",
   download:
     "https://github.com/brandon-lai/flock/releases/latest/download/Flock.zip",
-  version: "0.1.0",
+  version: "0.2.0",
 }
 
 export function siteUrl() {

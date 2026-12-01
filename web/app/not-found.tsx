@@ -1,38 +1,46 @@
+import Image from "next/image"
 import Link from "next/link"
-import { Hash } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
-import { WorkspaceWindow } from "@/components/workspace/window"
-import { channels } from "@/lib/demo"
 
 export const metadata = { title: "No such channel · Flock" }
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col bg-band px-3 py-6 sm:px-8 sm:py-12">
-      <WorkspaceWindow
-        label="A Flock window open on a channel that doesn't exist"
-        selected={{ channel: "no-such-channel" }}
-        reviewCount={2}
-        channels={[...channels, { name: "no-such-channel" }]}
-        className="mx-auto h-[min(640px,calc(100dvh-3rem))] w-full max-w-[1200px]"
-      >
-        <div className="flex h-[49px] shrink-0 items-center border-b border-rule px-4 sm:px-5">
-          <h1 className="flex items-center gap-0.5 text-[17px] font-black">
-            <Hash className="size-4" strokeWidth={2.75} aria-hidden />
-            no-such-channel
-          </h1>
+    <main className="flex min-h-dvh items-center justify-center bg-band px-5 py-16 text-on-band">
+      <div className="w-full max-w-[520px]">
+        <p className="text-[15px] font-semibold text-on-band-dim">
+          # no-such-channel
+        </p>
+        <h1 className="mt-3 text-headline font-semibold">
+          This channel doesn’t exist.
+        </h1>
+        <div className="mt-8 flex gap-3 border-t border-band-ring pt-6">
+          <Image
+            src="/mark.png"
+            alt=""
+            width={36}
+            height={36}
+            className="size-9 shrink-0 rounded-lg"
+          />
+          <div className="min-w-0">
+            <p className="text-message">
+              <span className="font-semibold">Flock</span>
+            </p>
+            <p className="mt-0.5 text-message text-on-band-dim">
+              Nothing lives at this address. It may have been renamed, or the
+              link was mistyped.
+            </p>
+          </div>
         </div>
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-          <p className="text-[22px] font-black">This channel doesn’t exist.</p>
-          <p className="max-w-[44ch] text-muted-foreground">
-            The page you followed isn’t here. Finished work is in #review, where
-            it always is.
-          </p>
-          <Link href="/" className={buttonVariants({ className: "mt-3" })}>
-            Go to #review
-          </Link>
-        </div>
-      </WorkspaceWindow>
+        <Link
+          href="/"
+          className={buttonVariants({
+            className: "mt-8 focus-visible:outline-focus-on-band",
+          })}
+        >
+          Back to Flock
+        </Link>
+      </div>
     </main>
   )
 }

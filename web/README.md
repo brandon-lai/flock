@@ -1,9 +1,9 @@
 # Flock site
 
-The landing page for [Flock](../README.md). The hero is the app window rebuilt in
-HTML from the same tokens as the Mac app ([DESIGN.md](../DESIGN.md)), with a live
-#review post you can approve or reply to. It runs no agents and needs no
-environment variables.
+The landing page for [Flock](../README.md). Every picture on it is a screenshot
+of the real interface (`ui/`, `npm run dev`) running on the demo data, captured
+at 2x in light and dark; the page swaps them with `prefers-color-scheme`. It
+runs no agents and needs no environment variables.
 
 ```sh
 npm ci

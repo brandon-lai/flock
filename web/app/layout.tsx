@@ -6,13 +6,11 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { hex } from "@/lib/design"
 import { site, siteUrl } from "@/lib/site"
 
-const lato = localFont({
-  src: [
-    { path: "../assets/Lato-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../assets/Lato-Bold.ttf", weight: "700", style: "normal" },
-    { path: "../assets/Lato-Black.ttf", weight: "900", style: "normal" },
-  ],
-  variable: "--font-lato",
+// The same Inter the app ships, so the site and the screenshots on it read as one product.
+const inter = localFont({
+  src: "../assets/Inter-Variable.woff2",
+  weight: "100 900",
+  variable: "--font-inter",
   display: "swap",
 })
 
@@ -46,7 +44,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={lato.variable}>
+    <html lang="en" suppressHydrationWarning className={inter.variable}>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>

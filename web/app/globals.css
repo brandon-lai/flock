@@ -143,12 +143,19 @@
     0 0 0 1px oklch(0.199 0.037 326.8 / 0.16),
     0 24px 56px -16px oklch(0.199 0.037 326.8 / 0.35),
     0 8px 20px -8px oklch(0.199 0.037 326.8 / 0.2);
+  /* A screenshot on the band: the app's sidebar is the band's colour, so a light hairline sits outside the dark one. */
+  --shadow-shot-band:
+    0 0 0 1px oklch(0.199 0.037 326.8 / 0.16),
+    0 0 0 2px oklch(0.992 0.002 325.6 / 0.14),
+    0 24px 56px -16px oklch(0.12 0.03 326.8 / 0.5),
+    0 8px 20px -8px oklch(0.12 0.03 326.8 / 0.3);
 
   /* Motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-press: 150ms;
   --dur-enter: 200ms;
   --dur-exit: 150ms;
+  --dur-arrive: 300ms;
 }
 
 :root[data-theme="dark"] {
@@ -205,6 +212,9 @@
   --shadow-window:
     0 0 0 1px oklch(0.992 0.002 325.6 / 0.1),
     0 24px 56px -16px oklch(0.12 0.01 326 / 0.7);
+  --shadow-shot-band:
+    0 0 0 1px oklch(0.992 0.002 325.6 / 0.14),
+    0 24px 56px -16px oklch(0.08 0.01 326 / 0.8);
 }
 
 /* Only Flock's palette exists as utilities; Tailwind's stock colours are switched off. */
@@ -213,17 +223,17 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 
   /* Display is fluid: 40px at 390 to 64px at 1440 (DESIGN.md records the 64px maximum). */
   --text-display: clamp(2.5rem, 1.943rem + 2.286vw, 4rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.02em;
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.035em;
   --text-headline: clamp(1.625rem, 1.486rem + 0.571vw, 2rem);
   --text-headline--line-height: 1.15;
-  --text-headline--letter-spacing: -0.01em;
+  --text-headline--letter-spacing: -0.025em;
   --text-lead: 1.1875rem;
   --text-lead--line-height: 1.5;
   --text-message: 0.9375rem;
@@ -305,6 +315,7 @@
   --shadow-border-hover: var(--shadow-border-hover);
   --shadow-float: var(--shadow-float);
   --shadow-window: var(--shadow-window);
+  --shadow-shot-band: var(--shadow-shot-band);
   --ease-out: var(--ease-out);
 
   --radius-sm: 0.25rem;
@@ -322,6 +333,8 @@
     color-scheme: light;
     scrollbar-color: var(--gray-300) transparent;
     @apply font-sans;
+    /* Single-storey a and the rounder quotes, as in the app. */
+    font-feature-settings: "cv11", "ss03";
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -359,43 +372,26 @@
   }
 }
 
-/* The one authored moment: a new #review post slides in 8px and fades. Reduced motion keeps the fade. */
-@keyframes post-arrive {
+/* The one authored moment: the hero arrives in three chunks 100ms apart (headline, pitch, window).
+   Reduced motion keeps the fade; the rise and blur are motion-safe only. */
+@keyframes arrive {
   from {
     opacity: 0;
   }
 }
-@keyframes post-arrive-move {
+@keyframes arrive-move {
   from {
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 12px;
+    filter: blur(4px);
   }
 }
-.post-arrive {
-  animation: post-arrive var(--dur-enter) var(--ease-out) both;
+.arrive {
+  animation: arrive var(--dur-arrive) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 100ms);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .post-arrive {
-    animation-name: post-arrive-move;
+  .arrive {
+    animation-name: arrive-move;
   }
-}
-
-/* Typing dots fade in sequence; opacity only, so it runs under reduced motion too. */
-@keyframes typing-dot {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  40% {
-    opacity: 1;
-  }
-}
-.typing-dot {
-  animation: typing-dot 1.2s var(--ease-out) infinite both;
-}
-.typing-dot:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.typing-dot:nth-child(3) {
-  animation-delay: 0.3s;
 }

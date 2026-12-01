@@ -19,6 +19,8 @@ export const hex = {
   green800: "#00432c",
   blue600: "#0067ab",
   red600: "#b51f27",
+  amber700: "#8d5f00", // oklch(0.52 0.115 77.7), 5.5:1 on gray25
+
   clay600: "#a04218",
   indigo600: "#5850bc",
 } as const
