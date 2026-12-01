@@ -12,6 +12,9 @@ VERSION=${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' |
 VERSION=${VERSION:-0.1.0}
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 
+# The interface: a Vite build of ui/, served to the window from inside the app.
+(cd ui && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build --silent)
+
 swift build -c "$CONFIG" --package-path mac --product Flock
 BIN=$(swift build -c "$CONFIG" --package-path mac --show-bin-path)
 
@@ -19,7 +22,7 @@ APP=dist/Flock.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/Flock" "$APP/Contents/MacOS/Flock"
-cp -R mac/Sources/Flock/Resources/Fonts "$APP/Contents/Resources/Fonts"
+cp -R ui/dist "$APP/Contents/Resources/ui"
 
 # Icon: drawn by scripts/icon.swift, cut into an iconset, packed as icns.
 ICONSET=dist/Flock.iconset
@@ -51,6 +54,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticTermination</key><false/>
   <key>NSHumanReadableCopyright</key><string>MIT License</string>
+  <key>NSAppleEventsUsageDescription</key><string>Flock types your messages into the Terminal or iTerm2 window an agent is running in.</string>
+</dict>
+</plist>
+PLIST
+
+# Typing into Terminal and iTerm2 is an Apple Event, which the hardened runtime blocks without this.
+ENTITLEMENTS=dist/Flock.entitlements
+cat > "$ENTITLEMENTS" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.automation.apple-events</key><true/>
 </dict>
 </plist>
 PLIST
@@ -63,7 +79,7 @@ if [ -z "${SIGN_IDENTITY:-}" ]; then
 fi
 TS=--timestamp=none
 case "$SIGN_IDENTITY" in "Developer ID"*) TS=--timestamp ;; esac
-codesign --force --options runtime $TS --sign "$SIGN_IDENTITY" "$APP"
+codesign --force --options runtime $TS --entitlements "$ENTITLEMENTS" --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 
 if [ "${NOTARIZE:-0}" = 1 ]; then
