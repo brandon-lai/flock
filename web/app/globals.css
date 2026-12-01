@@ -1,0 +1,401 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Tokens mirror DESIGN.md (and mac/Sources/Flock/Theme.swift). Primitives are named by hue;
+   components only ever use the semantic roles below them. */
+:root {
+  /* Aubergine, hue 326 */
+  --aub-100: oklch(0.963 0.031 325.8);
+  --aub-300: oklch(0.82 0.086 326.3);
+  --aub-600: oklch(0.5 0.126 326.2);
+  --aub-700: oklch(0.42 0.111 326);
+  --aub-800: oklch(0.34 0.089 326.4);
+  --aub-850: oklch(0.29 0.071 326.1);
+  --aub-900: oklch(0.25 0.056 325.7);
+  --aub-950: oklch(0.201 0.037 326.8);
+  --aub-975: oklch(0.176 0.044 325.2);
+  /* Tinted gray, hue 326 */
+  --gray-25: oklch(0.992 0.002 325.6);
+  --gray-50: oklch(0.981 0.003 325.6);
+  --gray-100: oklch(0.963 0.003 325.6);
+  --gray-150: oklch(0.934 0.005 325.6);
+  --gray-200: oklch(0.901 0.005 325.6);
+  --gray-300: oklch(0.82 0.009 325.7);
+  --gray-400: oklch(0.711 0.013 325.7);
+  --gray-500: oklch(0.599 0.015 325.8);
+  --gray-600: oklch(0.5 0.012 325.8);
+  --gray-700: oklch(0.421 0.013 325.8);
+  --gray-800: oklch(0.34 0.011 325.8);
+  --gray-850: oklch(0.289 0.007 325.8);
+  --gray-900: oklch(0.251 0.005 325.7);
+  --gray-925: oklch(0.231 0.007 325.8);
+  --gray-950: oklch(0.199 0.005 325.8);
+  /* Green, hue 162 */
+  --green-300: oklch(0.819 0.092 162.3);
+  --green-500: oklch(0.601 0.132 161.7);
+  --green-600: oklch(0.5 0.109 162.3);
+  --green-700: oklch(0.42 0.092 161.9);
+  --green-800: oklch(0.339 0.074 162.6);
+  --green-900: oklch(0.291 0.064 161.5);
+  --green-tint: oklch(0.962 0.034 163.3);
+  /* Blue, red, amber */
+  --blue-300: oklch(0.82 0.094 248.1);
+  --blue-600: oklch(0.501 0.134 247.7);
+  --red-50: oklch(0.962 0.019 25.6);
+  --red-300: oklch(0.821 0.1 25.5);
+  --red-400: oklch(0.709 0.169 24.8);
+  --red-600: oklch(0.501 0.184 24.9);
+  --red-700: oklch(0.421 0.163 25.1);
+  --red-950: oklch(0.25 0.083 25.5);
+  --amber-100: oklch(0.961 0.033 77.6);
+  --amber-200: oklch(0.9 0.07 78);
+  --amber-400: oklch(0.71 0.143 77.5);
+  --amber-600: oklch(0.6 0.125 77.7);
+  --amber-800: oklch(0.339 0.071 77.1);
+  --amber-900: oklch(0.25 0.052 78.5);
+  /* Avatar hues */
+  --clay-600: oklch(0.499 0.136 41.7);
+  --indigo-600: oklch(0.499 0.164 282);
+
+  /* shadcn roles */
+  --background: var(--gray-25);
+  --foreground: var(--gray-900);
+  --card: var(--gray-25);
+  --card-foreground: var(--gray-900);
+  --popover: var(--gray-25);
+  --popover-foreground: var(--gray-900);
+  --primary: var(--green-600);
+  --primary-foreground: var(--gray-25);
+  --primary-hover: var(--green-700);
+  --secondary: var(--gray-25);
+  --secondary-foreground: var(--gray-900);
+  --secondary-hover: var(--gray-100);
+  --muted: var(--gray-100);
+  --muted-foreground: var(--gray-600);
+  --accent: var(--gray-100);
+  --accent-foreground: var(--gray-900);
+  --destructive: var(--red-600);
+  --border: var(--gray-200);
+  --input: var(--gray-300);
+  --ring: var(--blue-600);
+  --radius: 0.5rem;
+  --sidebar: var(--aub-850);
+  --sidebar-foreground: var(--aub-300);
+  --sidebar-primary: var(--blue-600);
+  --sidebar-primary-foreground: var(--gray-25);
+  --sidebar-accent: var(--aub-900);
+  --sidebar-accent-foreground: var(--aub-100);
+  --sidebar-border: var(--aub-800);
+  --sidebar-ring: var(--blue-300);
+
+  /* Flock roles */
+  --pane-hover: var(--gray-50);
+  --surface: var(--gray-100);
+  --surface-strong: var(--gray-150);
+  --rule: var(--gray-200);
+  --rule-strong: var(--gray-300);
+  --link: var(--blue-600);
+  --focus: var(--blue-600);
+  --rail: var(--aub-900);
+  --on-sidebar: var(--aub-100);
+  --on-sidebar-dim: var(--aub-300);
+  --band: var(--aub-850);
+  --on-band: var(--gray-25);
+  --on-band-dim: var(--aub-300);
+  --band-ring: oklch(0.82 0.086 326.3 / 0.45);
+  --band-hover: var(--aub-800);
+  --presence: var(--green-500);
+  --badge: var(--red-600);
+  --on-badge: var(--gray-25);
+  --primary-tint: var(--green-tint);
+  --on-primary-tint: var(--green-800);
+  --primary-tint-ring: oklch(0.5 0.109 162.3 / 0.5);
+  --needs-you: var(--amber-100);
+  --on-needs-you: var(--amber-800);
+  --needs-you-rule: var(--amber-400);
+  --danger: var(--red-600);
+  --danger-tint: var(--red-50);
+  --added: var(--green-800);
+  --added-tint: var(--green-tint);
+  --removed: var(--red-700);
+  --removed-tint: var(--red-50);
+  --code: var(--gray-100);
+  --claude: var(--clay-600);
+  --codex: var(--gray-800);
+  --copilot: var(--indigo-600);
+  --you: var(--blue-600);
+  --bot: var(--aub-600);
+  --on-avatar: var(--gray-25);
+  --scrim: oklch(0.251 0.005 325.7 / 0.32);
+  --selection: oklch(0.82 0.094 248.1 / 0.45);
+  --open-tint: oklch(0.501 0.134 247.7 / 0.08);
+
+  /* Depth: rings over transparent borders (craft §4) */
+  --shadow-border: 0 0 0 1px oklch(0.251 0.005 325.7 / 0.1);
+  --shadow-border-hover: 0 0 0 1px oklch(0.251 0.005 325.7 / 0.18);
+  --shadow-float:
+    0 0 0 1px oklch(0.251 0.005 325.7 / 0.08),
+    0 4px 12px oklch(0.251 0.005 325.7 / 0.12);
+  --shadow-window:
+    0 0 0 1px oklch(0.199 0.037 326.8 / 0.16),
+    0 24px 56px -16px oklch(0.199 0.037 326.8 / 0.35),
+    0 8px 20px -8px oklch(0.199 0.037 326.8 / 0.2);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 150ms;
+  --dur-enter: 200ms;
+  --dur-exit: 150ms;
+}
+
+:root[data-theme="dark"] {
+  --background: var(--gray-950);
+  --foreground: var(--gray-100);
+  --card: var(--gray-950);
+  --card-foreground: var(--gray-100);
+  --popover: var(--gray-900);
+  --popover-foreground: var(--gray-100);
+  --secondary: var(--gray-950);
+  --secondary-foreground: var(--gray-100);
+  --secondary-hover: var(--gray-900);
+  --muted: var(--gray-900);
+  --muted-foreground: var(--gray-400);
+  --accent: var(--gray-900);
+  --accent-foreground: var(--gray-100);
+  --destructive: var(--red-400);
+  --border: var(--gray-850);
+  --input: var(--gray-700);
+  --ring: var(--blue-300);
+  --sidebar: var(--aub-950);
+  --sidebar-accent: var(--aub-900);
+
+  --pane-hover: var(--gray-925);
+  --surface: var(--gray-900);
+  --surface-strong: var(--gray-850);
+  --rule: var(--gray-850);
+  --rule-strong: var(--gray-700);
+  --link: var(--blue-300);
+  --focus: var(--blue-300);
+  --rail: var(--aub-975);
+  --band: var(--aub-950);
+  --band-hover: var(--aub-900);
+  --primary-tint: var(--green-900);
+  --on-primary-tint: var(--green-300);
+  --needs-you: var(--amber-900);
+  --on-needs-you: var(--amber-200);
+  --needs-you-rule: var(--amber-600);
+  --danger: var(--red-400);
+  --danger-tint: var(--red-950);
+  --added: var(--green-300);
+  --added-tint: var(--green-900);
+  --removed: var(--red-300);
+  --removed-tint: var(--red-950);
+  --code: var(--gray-900);
+  --scrim: oklch(0.12 0.01 326 / 0.6);
+  --open-tint: oklch(0.82 0.094 248.1 / 0.1);
+
+  --shadow-border: 0 0 0 1px oklch(0.992 0.002 325.6 / 0.1);
+  --shadow-border-hover: 0 0 0 1px oklch(0.992 0.002 325.6 / 0.18);
+  --shadow-float:
+    0 0 0 1px oklch(0.992 0.002 325.6 / 0.1),
+    0 4px 12px oklch(0.12 0.01 326 / 0.5);
+  --shadow-window:
+    0 0 0 1px oklch(0.992 0.002 325.6 / 0.1),
+    0 24px 56px -16px oklch(0.12 0.01 326 / 0.7);
+}
+
+/* Only Flock's palette exists as utilities; Tailwind's stock colours are switched off. */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --font-sans: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+
+  /* Display is fluid: 40px at 390 to 64px at 1440 (DESIGN.md records the 64px maximum). */
+  --text-display: clamp(2.5rem, 1.943rem + 2.286vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.02em;
+  --text-headline: clamp(1.625rem, 1.486rem + 0.571vw, 2rem);
+  --text-headline--line-height: 1.15;
+  --text-headline--letter-spacing: -0.01em;
+  --text-lead: 1.1875rem;
+  --text-lead--line-height: 1.5;
+  --text-message: 0.9375rem;
+  --text-message--line-height: 1.47;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-pane-hover: var(--pane-hover);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-focus-on-band: var(--blue-300);
+  --color-rail: var(--rail);
+  --color-on-sidebar: var(--on-sidebar);
+  --color-on-sidebar-dim: var(--on-sidebar-dim);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-on-band-dim: var(--on-band-dim);
+  --color-band-ring: var(--band-ring);
+  --color-band-hover: var(--band-hover);
+  --color-presence: var(--presence);
+  --color-badge: var(--badge);
+  --color-on-badge: var(--on-badge);
+  --color-primary-tint: var(--primary-tint);
+  --color-on-primary-tint: var(--on-primary-tint);
+  --color-primary-tint-ring: var(--primary-tint-ring);
+  --color-needs-you: var(--needs-you);
+  --color-on-needs-you: var(--on-needs-you);
+  --color-needs-you-rule: var(--needs-you-rule);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-added: var(--added);
+  --color-added-tint: var(--added-tint);
+  --color-removed: var(--removed);
+  --color-removed-tint: var(--removed-tint);
+  --color-code: var(--code);
+  --color-claude: var(--claude);
+  --color-codex: var(--codex);
+  --color-copilot: var(--copilot);
+  --color-you: var(--you);
+  --color-bot: var(--bot);
+  --color-on-avatar: var(--on-avatar);
+  --color-scrim: var(--scrim);
+  --color-open-tint: var(--open-tint);
+
+  --shadow-border: var(--shadow-border);
+  --shadow-border-hover: var(--shadow-border-hover);
+  --shadow-float: var(--shadow-float);
+  --shadow-window: var(--shadow-window);
+  --ease-out: var(--ease-out);
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+    scrollbar-color: var(--gray-300) transparent;
+    @apply font-sans;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    scrollbar-color: var(--gray-700) transparent;
+  }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    caret-color: var(--primary);
+    accent-color: var(--primary);
+  }
+  ::selection {
+    background: var(--selection);
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* The one authored moment: a new #review post slides in 8px and fades. Reduced motion keeps the fade. */
+@keyframes post-arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes post-arrive-move {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.post-arrive {
+  animation: post-arrive var(--dur-enter) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-arrive {
+    animation-name: post-arrive-move;
+  }
+}
+
+/* Typing dots fade in sequence; opacity only, so it runs under reduced motion too. */
+@keyframes typing-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: typing-dot 1.2s var(--ease-out) infinite both;
+}
+.typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
