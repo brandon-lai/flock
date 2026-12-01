@@ -231,14 +231,8 @@ export default function Home() {
               <ol className="grid list-none grid-cols-[minmax(0,1fr)] gap-5 text-message [counter-reset:step]">
                 <Step>Unzip it and drag Flock into Applications.</Step>
                 <Step>
-                  Open it. This build is signed but not notarized, so the first
-                  time macOS says it can’t check it. Open{" "}
-                  <strong>System Settings › Privacy &amp; Security</strong>,
-                  scroll down, and click <strong>Open Anyway</strong>. Or run
-                  this once in Terminal:
-                  <Code label="Remove the quarantine flag">
-                    xattr -dr com.apple.quarantine /Applications/Flock.app
-                  </Code>
+                  Open it. macOS asks once whether to open an app downloaded
+                  from the internet. Click <strong>Open</strong>.
                 </Step>
                 <Step>
                   That’s it. Your current sessions show up as DMs within a few

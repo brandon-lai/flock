@@ -1,7 +1,9 @@
 #!/bin/sh
 # Builds Flock.app (and Flock.zip) into ./dist.
 #   scripts/bundle.sh                    release build, signed with your Developer ID or Apple Development identity, or ad hoc
-#   SIGN_IDENTITY="Developer ID Application: …" scripts/bundle.sh   for a build you can notarize
+#   SIGN_IDENTITY="Developer ID Application: …" scripts/bundle.sh   pick the identity yourself
+#   NOTARIZE=1 NOTARY_PROFILE=<profile> scripts/bundle.sh             signed with Developer ID, notarized and stapled
+#   NOTARIZE=1 ASC_KEY_PATH=… ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/bundle.sh   same, with an App Store Connect API key
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -64,6 +66,91 @@ case "$SIGN_IDENTITY" in "Developer ID"*) TS=--timestamp ;; esac
 codesign --force --options runtime $TS --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 
+if [ "${NOTARIZE:-0}" = 1 ]; then
+  if [ -n "${NOTARY_PROFILE:-}" ]; then
+    set -- --keychain-profile "$NOTARY_PROFILE"
+  elif [ -n "${ASC_KEY_PATH:-}" ] && [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ]; then
+    set -- --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"
+  else
+    echo "NOTARIZE=1 needs NOTARY_PROFILE, or ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID" >&2
+    exit 1
+  fi
+
+  # Notarization needs a Developer ID signature. Without a local Developer ID certificate, Xcode
+  # re-signs the app with the team's cloud-managed one, which needs Xcode signed in to the team
+  # as Account Holder or Admin. Only xcodebuild's export can use a cloud certificate, hence the archive.
+  case "$SIGN_IDENTITY" in
+    "Developer ID"*) ;;
+    *)
+      TEAM=$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+      if [ -z "$TEAM" ] || [ "$TEAM" = "not set" ]; then
+        echo "NOTARIZE=1 needs an Apple Development or Developer ID identity for your team" >&2
+        exit 1
+      fi
+      WORK=dist/export
+      ARCHIVE=$WORK/Flock.xcarchive
+      rm -rf "$WORK" && mkdir -p "$ARCHIVE/Products/Applications"
+      ditto "$APP" "$ARCHIVE/Products/Applications/Flock.app"
+      cat > "$ARCHIVE/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>ApplicationProperties</key>
+  <dict>
+    <key>ApplicationPath</key><string>Applications/Flock.app</string>
+    <key>Architectures</key><array><string>arm64</string></array>
+    <key>CFBundleIdentifier</key><string>dev.brandonlai.flock</string>
+    <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$BUILD</string>
+    <key>SigningIdentity</key><string>$SIGN_IDENTITY</string>
+    <key>Team</key><string>$TEAM</string>
+  </dict>
+  <key>ArchiveVersion</key><integer>2</integer>
+  <key>CreationDate</key><date>$(date -u +%Y-%m-%dT%H:%M:%SZ)</date>
+  <key>Name</key><string>Flock</string>
+  <key>SchemeName</key><string>Flock</string>
+</dict>
+</plist>
+PLIST
+      cat > "$WORK/export.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>developer-id</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>teamID</key><string>$TEAM</string>
+  <key>destination</key><string>export</string>
+</dict>
+</plist>
+PLIST
+      if ! xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$WORK/export.plist" \
+          -exportPath "$WORK/out" -allowProvisioningUpdates > "$WORK/export.log" 2>&1; then
+        tail -20 "$WORK/export.log" >&2
+        exit 1
+      fi
+      rm -rf "$APP" && ditto "$WORK/out/Flock.app" "$APP"
+      rm -rf "$WORK"
+      ;;
+  esac
+
+  rm -f dist/Flock.zip
+  ditto -c -k --keepParent "$APP" dist/Flock.zip
+  OUT=$(xcrun notarytool submit dist/Flock.zip "$@" --wait --output-format json)
+  STATUS=$(printf '%s' "$OUT" | plutil -extract status raw -o - -)
+  if [ "$STATUS" != Accepted ]; then
+    echo "Notarization: $STATUS" >&2
+    xcrun notarytool log "$(printf '%s' "$OUT" | plutil -extract id raw -o - -)" "$@" >&2 || true
+    exit 1
+  fi
+  xcrun stapler staple "$APP"
+  spctl --assess --type execute "$APP"
+fi
+
 rm -f dist/Flock.zip
 ditto -c -k --keepParent "$APP" dist/Flock.zip
-echo "Built $APP ($VERSION, build $BUILD), signed with: $SIGN_IDENTITY"
+SIGNER=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=//p' | head -1)
+NOTE=""
+if [ "${NOTARIZE:-0}" = 1 ]; then NOTE=", notarized"; fi
+echo "Built $APP ($VERSION, build $BUILD), signed with: ${SIGNER:-ad hoc}$NOTE"

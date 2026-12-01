@@ -6,7 +6,7 @@ to #review, and runs a daily standup so you know where every project stands.**
 
 - Site: https://flock-flame.vercel.app
 - Download: [Flock.zip](https://github.com/brandon-lai/flock/releases/latest/download/Flock.zip)
-  (macOS 14 or later, Apple silicon)
+  (macOS 14 or later, Apple silicon), signed with Developer ID and notarized by Apple
 - Design: [DESIGN.md](DESIGN.md)
 
 ## What it does
@@ -66,11 +66,6 @@ project channels, Activity, ⌘K, notifications and the Dock badge.
 
 **Limits:**
 
-- **Unsigned for distribution.** The app is signed for development, not
-  notarized, so Gatekeeper blocks the first launch. Right-click Flock.app, choose
-  **Open**, then **Open** again, or run
-  `xattr -dr com.apple.quarantine /Applications/Flock.app`. Notarizing needs an
-  Apple Developer ID; with one, `scripts/bundle.sh` takes a signing identity.
 - **Apple silicon only.**
 - **Show changes** diffs the files against `HEAD` in the project's git repo. If
   you commit the work before opening it, there's nothing to show.
@@ -99,6 +94,22 @@ swift run Flock                 # run the app
 swift run Flock --snapshot out  # render every screen, light and dark, from demo data
 cd .. && scripts/bundle.sh      # dist/Flock.app and dist/Flock.zip
 ```
+
+`scripts/bundle.sh` signs with your Developer ID certificate if you have one,
+otherwise your Apple Development one. A build like that runs on your own Mac.
+For a download that opens anywhere, notarize it:
+
+```sh
+NOTARY_PROFILE=<profile> NOTARIZE=1 scripts/bundle.sh
+# or, with an App Store Connect API key:
+ASC_KEY_PATH=… ASC_KEY_ID=… ASC_ISSUER_ID=… NOTARIZE=1 scripts/bundle.sh
+```
+
+This needs a paid Apple Developer team. Create the profile once with
+`xcrun notarytool store-credentials`. Without a local Developer ID certificate,
+the script has Xcode re-sign the app with the team's cloud-managed one. For that,
+Xcode must be signed in to the team as its Account Holder or an Admin. The script
+then submits the zip to Apple, waits, and staples the ticket.
 
 The site is in `web/` (Next.js, shadcn/ui on Base UI, Tailwind 4):
 
