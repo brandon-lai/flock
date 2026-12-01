@@ -2,456 +2,443 @@
 version: alpha
 name: Flock
 description: >
-  A Slack-style workspace where every Claude Code, Codex and Copilot thread on your
-  Mac is a direct message, finished work lands in #review as a post you approve or
-  answer in a thread, and #standup reports what each agent got done.
+  A Slack-style Mac app where every Claude Code, Codex and Copilot session is a
+  direct message, each project is a channel of results, #standup reports what got
+  done, and Shepherd, a boss agent you chat with, runs the rest of the flock.
 colors:
-  primary: "#007650"
-  primary-hover: "#005c3d"
-  primary-tint: "#dffaec"
-  on-primary: "#fdfcfd"
-  aub-100: "#feecfe"
-  aub-300: "#e2b1e2"
-  aub-600: "#874689"
-  aub-700: "#6b346d"
-  aub-800: "#4f2550"
-  aub-850: "#3d1d3e"
-  aub-900: "#2f1730"
-  aub-950: "#1f101f"
-  aub-975: "#1a091b"
-  gray-25: "#fdfcfd"
-  gray-50: "#faf8fa"
-  gray-100: "#f4f2f4"
-  gray-150: "#ebe8eb"
-  gray-200: "#e0dde0"
-  gray-300: "#c7c2c7"
-  gray-400: "#a69fa6"
-  gray-500: "#857d85"
-  gray-600: "#676167"
-  gray-700: "#514b51"
-  gray-800: "#3b363b"
-  gray-850: "#2d2a2d"
-  gray-900: "#232123"
-  gray-950: "#171517"
-  green-300: "#8bd7b2"
-  green-500: "#009867"
-  green-600: "#007650"
-  green-800: "#00432c"
-  blue-300: "#93caff"
-  blue-600: "#0067ab"
-  red-400: "#f9706a"
-  red-600: "#b51f27"
-  amber-100: "#fff0da"
-  amber-200: "#f8d9aa"
-  amber-400: "#d29418"
-  amber-800: "#4c3200"
-  amber-900: "#2f1e00"
-  clay-600: "#a04218"
-  indigo-600: "#5850bc"
+  primary: "#017650"
+  primary-hover: "#006a45"
+  on-primary: "#fcfbfc"
   background: "#fdfcfd"
-  surface: "#f4f2f4"
-  on-surface: "#232123"
-  on-surface-muted: "#676167"
-  rule: "#e0dde0"
-  link: "#0067ab"
+  foreground: "#1d171d"
+  muted: "#f6f3f6"
+  muted-foreground: "#686068"
+  subtle-foreground: "#726c72"
+  accent: "#f3eef3"
+  border: "#e5e0e5"
+  input: "#d8d2d8"
+  link: "#017650"
+  tint: "#d9f9e8"
+  on-tint: "#005935"
+  destructive: "#be2e31"
+  warning-tint: "#fff0cc"
+  on-warning-tint: "#6f4100"
   sidebar: "#3d1d3e"
-  sidebar-rail: "#2f1730"
-  on-sidebar: "#feecfe"
-  on-sidebar-dim: "#e2b1e2"
-  sidebar-selected: "#0067ab"
-  presence: "#009867"
-  badge: "#b51f27"
-  needs-you: "#fff0da"
-  on-needs-you: "#4c3200"
-  open-tint: "#e9f0f7"
-  focus-ring: "#0067ab"
-  dark-background: "#171517"
-  dark-surface: "#232123"
-  dark-on-surface: "#f4f2f4"
-  dark-on-surface-muted: "#a69fa6"
-  dark-sidebar: "#1f101f"
-  dark-sidebar-rail: "#1a091b"
-  dark-link: "#93caff"
+  sidebar-foreground: "#fbeffb"
+  sidebar-muted: "#cfb3cf"
+  sidebar-accent: "#4c2b4d"
+  sidebar-selected: "#593759"
+  presence: "#22c373"
+  badge: "#d73337"
+  on-badge: "#fcfbfc"
+  claude: "#a8471b"
+  codex: "#3b363a"
+  copilot: "#5550c0"
+  dark-background: "#191619"
+  dark-foreground: "#f2eff1"
+  dark-card: "#201d20"
+  dark-muted-foreground: "#a9a2a9"
+  dark-subtle-foreground: "#8f8a8f"
+  dark-link: "#5dba90"
+  dark-sidebar: "#351b36"
 typography:
-  display:
-    fontFamily: Lato
-    fontSize: 64px
-    fontWeight: 900
-    lineHeight: 1.02
-    letterSpacing: -0.02em
-  headline:
-    fontFamily: Lato
-    fontSize: 32px
-    fontWeight: 900
-    lineHeight: 1.15
-    letterSpacing: -0.01em
-  channel-title:
-    fontFamily: Lato
-    fontSize: 18px
-    fontWeight: 900
-    lineHeight: 1.2
-  body-lg:
-    fontFamily: Lato
-    fontSize: 19px
-    fontWeight: 400
-    lineHeight: 1.5
+  title:
+    fontFamily: Inter Variable
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 1.3
   message:
-    fontFamily: Lato
-    fontSize: 15px
+    fontFamily: Inter Variable
+    fontSize: 14px
     fontWeight: 400
-    lineHeight: 1.47
+    lineHeight: 1.55
   sender:
-    fontFamily: Lato
-    fontSize: 15px
-    fontWeight: 900
-    lineHeight: 1.33
+    fontFamily: Inter Variable
+    fontSize: 14px
+    fontWeight: 600
+    lineHeight: 1.3
   sidebar-item:
-    fontFamily: Lato
-    fontSize: 15px
+    fontFamily: Inter Variable
+    fontSize: 14px
     fontWeight: 400
-    lineHeight: 1.87
+    lineHeight: 1.4
+  ui:
+    fontFamily: Inter Variable
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.45
   meta:
-    fontFamily: Lato
+    fontFamily: Inter Variable
     fontSize: 12px
     fontWeight: 400
     lineHeight: 1.4
     fontFeature: "'tnum' 1"
   mono:
-    fontFamily: SF Mono
+    fontFamily: JetBrains Mono Variable
     fontSize: 12px
     fontWeight: 400
     lineHeight: 1.5
 rounded:
-  pill: 9999px
-  chip: 6px
-  avatar: 8px
-  avatar-sm: 4px
-  control: 8px
+  avatar-xs: 4px
+  avatar-sm: 5px
+  control: 6px
+  row: 6px
   card: 8px
-  composer: 8px
-  sheet: 12px
-  window: 12px
+  composer: 12px
+  dialog: 12px
+  panel: 12px
+  pill: 999px
 spacing:
   unit: 4px
   xs: 4px
   sm: 8px
-  md: 16px
-  lg: 20px
-  xl: 32px
-  section: 120px
-  rail: 70px
-  sidebar: 260px
-  thread-pane: 400px
-  avatar: 36px
-  gutter: 56px
-  target-web: 44px
-  target-mac: 28px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  header: 48px
+  lights: 80px
+  sidebar: 248px
+  row: 28px
+  measure: 760px
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     rounded: "{rounded.control}"
     height: 28px
-    padding: 12px
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
-  button-secondary:
-    backgroundColor: "{colors.background}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.control}"
-    height: 28px
-    padding: 12px
-  button-secondary-hover:
-    backgroundColor: "{colors.surface}"
   sidebar:
     backgroundColor: "{colors.sidebar}"
-    textColor: "{colors.on-sidebar-dim}"
-  sidebar-item-selected:
+    textColor: "{colors.sidebar-muted}"
+  sidebar-row-selected:
     backgroundColor: "{colors.sidebar-selected}"
-    textColor: "{colors.gray-25}"
-    rounded: "{rounded.chip}"
-  sidebar-item-hover:
-    backgroundColor: "{colors.sidebar-rail}"
+    textColor: "{colors.sidebar-foreground}"
+    rounded: "{rounded.row}"
+    height: 28px
+  sidebar-row-hover:
+    backgroundColor: "{colors.sidebar-accent}"
   badge:
     backgroundColor: "{colors.badge}"
-    textColor: "{colors.gray-25}"
+    textColor: "{colors.on-badge}"
     rounded: "{rounded.pill}"
-  message-row:
+  panel:
     backgroundColor: "{colors.background}"
-    textColor: "{colors.on-surface}"
-    padding: 8px
-  message-row-hover:
-    backgroundColor: "{colors.gray-50}"
-  needs-you-row:
-    backgroundColor: "{colors.needs-you}"
-    textColor: "{colors.on-needs-you}"
-  review-card:
-    backgroundColor: "{colors.background}"
-    textColor: "{colors.on-surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.panel}"
+  digest-card:
+    backgroundColor: "{colors.tint}"
+    textColor: "{colors.foreground}"
     rounded: "{rounded.card}"
     padding: 12px
-  reaction-pill:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.pill}"
-    height: 24px
-  reaction-pill-mine:
-    backgroundColor: "{colors.primary-tint}"
-    textColor: "{colors.green-800}"
+  needs-you:
+    backgroundColor: "{colors.warning-tint}"
+    textColor: "{colors.on-warning-tint}"
   composer:
     backgroundColor: "{colors.background}"
-    textColor: "{colors.on-surface}"
+    textColor: "{colors.foreground}"
     rounded: "{rounded.composer}"
   avatar-claude:
-    backgroundColor: "{colors.clay-600}"
-    textColor: "{colors.gray-25}"
-    rounded: "{rounded.avatar}"
-    size: 36px
+    backgroundColor: "{colors.claude}"
+    textColor: "{colors.on-badge}"
+    rounded: "{rounded.avatar-sm}"
   avatar-codex:
-    backgroundColor: "{colors.gray-800}"
-    textColor: "{colors.gray-25}"
-    rounded: "{rounded.avatar}"
-    size: 36px
+    backgroundColor: "{colors.codex}"
+    textColor: "{colors.on-badge}"
+    rounded: "{rounded.avatar-sm}"
   avatar-copilot:
-    backgroundColor: "{colors.indigo-600}"
-    textColor: "{colors.gray-25}"
-    rounded: "{rounded.avatar}"
-    size: 36px
+    backgroundColor: "{colors.copilot}"
+    textColor: "{colors.on-badge}"
+    rounded: "{rounded.avatar-sm}"
 ---
 
-# Flock design
+# Flock design (v2)
 
 ## Overview
 
-**Scene.** An engineer at a desk with a long day of other work in front of them and
-three to ten coding agents running on long tasks in terminals, editors and the
-background. They don't watch the agents. They come back between meetings, at
-lunch and first thing in the morning, and want to know what got done, what needs
-an answer, and what is still going, then answer, approve and get back to work.
-Office light by day, a dark room some evenings: Flock follows the system
-appearance.
+**Scene.** An engineer with three to ten coding agents running long jobs in
+terminals, editors and the background, often in full-auto mode. They don't watch
+the agents. They come back between meetings and first thing in the morning and
+want to know what got done, what needs an answer and what is still going, then
+answer, start the next thing and get back to work. Office light by day, a dark
+room some evenings: Flock follows the system appearance unless told otherwise.
 
 **Mechanism in one sentence.** Flock reads every agent's own session log, shows
-each thread as a direct message you can keep talking in, and when an agent
-finishes a stretch of work it posts the result to #review, where you approve it or
-reply in a thread and the reply goes back to that agent.
+each session as a direct message you can keep talking in (including typing into
+the terminal it is running in), files each finished answer under its project's
+channel, and gives you Shepherd, a boss agent that can start, steer and summarise
+the others and change Flock itself.
 
-**The world is pinned by the PRD: Slack.** The request says "style this after
-slack as a general messages platform", so that wins outright and is rendered in
-every atom. The audience knows that world by heart: an aubergine sidebar with a
-workspace rail, channels with `#`, direct messages with presence dots, bold
-sender names over 15px Lato, a day divider pill that sticks, a hover toolbar on
-every message, reaction pills, "3 replies" under a post that opens a thread
-pane on the right, a composer with a green send button, ⌘K to jump anywhere.
-Flock uses the vocabulary, not the brand: no Slack logo, no Slack name, and its
-own colour ramps (built in OKLCH, tinted, with no pure white) rather than
-Slack's hex values.
+**The world is pinned by the brief: Slack, made calmer.** The request was "style
+this after Slack as a general messages platform", then "modernise it with shadcn,
+with Linear as inspiration". So the vocabulary stays Slack's (a coloured sidebar,
+`#` channels, DMs with presence, unread bold, a red badge, ⌘K to jump anywhere,
+themes defined by a sidebar colour and an accent) and the rendering moves toward
+Linear's: Inter, quieter greys, 28px rows, a content panel inset in the window
+frame, hairline rings instead of borders, and motion that is quick and rare.
 
 What the world gives each atom:
 
-- **Type.** Lato, the face Slack set its messages in for a decade, at 15px with
-  a 1.47 line height. Sender names are Lato Black. Times are 12px with tabular
-  figures. Code and paths are SF Mono.
-- **Colour.** The classic aubergine theme: an aubergine sidebar, a blue selected
-  row, a green presence dot, a red mention badge, a near-white message pane, and
-  a green primary button. Needs-you messages get the pale amber background Slack
-  gives a highlighted message.
-- **Rhythm.** Rows, never cards, in the message list. Consecutive messages from
-  the same sender collapse under one name, and the time moves into the gutter on
-  hover. The only bordered blocks are the attachment-style review card and code.
+- **Type.** Inter Variable with `cv11`, `ss03` and tabular figures for times and
+  counts (in Markdown tables, only cells that are numbers), on a 13px interface base. Messages are 14px with a 1.55 line height
+  (the person can set 13 to 16). Paths, commands and code are JetBrains Mono.
+- **Colour.** A theme is two colours, a sidebar and an accent, as in Slack's
+  theme picker. Everything else is derived from them (see Colours).
+- **Rhythm.** Rows, not cards. An agent's turn reads like a chat message: your
+  prompt, one "Worked 4m · Edited 3 files, ran 5 commands" line that expands, and
+  the answer. Cards appear only where a block is a self-contained object: the
+  digest of a long reply, the standup, a dialog.
 
-**Signature: the #review post.** When an agent finishes, a message from that
-agent appears in #review: a bold headline in the agent's words, a two-line
-summary, a compact attachment with a left rule listing the files it touched and
-the commands it ran, and a row of actions: **Approve** (green), **Reply in
-thread**, **Show changes**, **Open in Terminal**. Approving adds a check-mark
-reaction pill and dims the post to muted text (never opacity), leaving it in
-place until you leave the channel so it doesn't vanish under the pointer;
-replying opens the thread pane, sends your reply
-to that agent, and the agent's next result threads under it as a reply. On the web
-the same post is the hero, and clicking Approve or Reply works.
+**Signature: the long run read as a sentence.** A forty-step agent run collapses
+to one line, "Worked 1h 32m · Edited 16 files, ran 9 commands", and a long final
+reply leads with Flock's own two-line digest in a tinted card, with "Read the full
+reply · 1,240 words" one click away. You can catch up on ten agents in the time
+it takes to read ten headlines, and nothing is hidden.
 
 **Mirror test.** A neighbouring agent-manager PRD lands on a dark dashboard with
-neon status chips, a kanban of agent cards and a terminal font. Flock is a
-light, aubergine, message-first workspace in a humanist sans, with no cards as
-layout and no terminal costume, because the PRD asked for a messages platform.
+neon status chips, a kanban of agent cards and a terminal font. Flock is a light
+(or system-dark), aubergine, message-first workspace in a humanist sans, with no
+cards as layout and no terminal costume.
 
 ### Modes per surface
 
 | Surface | Mode | What that means here |
 | --- | --- | --- |
-| Mac app (sidebar, channels, DMs, threads) | Operate | Familiar Slack patterns, dense, quiet; the brand lives in the details. |
-| New message, ⌘K, agent profile | Operate | Slack's sheets and switcher, keyboard first. |
-| Settings (Mac) | Operate | A stock macOS form with the system accent. |
-| `/` landing (web) | Persuade | The product's own window is the hero; download on the first screen. |
-| 404 (web) | Persuade | A channel that doesn't exist, in the same window. |
+| Inbox, DMs, channels, Shepherd, #standup | Operate | Familiar chat patterns, dense and quiet; the brand lives in the details. |
+| ⌘K search, new agent, rename, set photo | Operate | Keyboard first, opens instantly, Escape closes. |
+| Settings | Operate | One page per topic, live preview, nothing to save. |
+| `web/` landing page | Persuade | A screenshot of the app's Shepherd DM is the hero; download on the first screen. |
 
-## Colors
+## Colours
 
-Posture: **committed**. Aubergine fills the sidebar (about a fifth of the window),
-and everything else is restrained. Ramps were generated in OKLCH with culori and
-converted to hex for tooling: a tinted gray ramp (hue 326, chroma 0.002 to
-0.014), aubergine (hue 326), green (162), blue (248), red (25), amber (78), plus
-two avatar hues, clay (42) and indigo (282). Every text pair below was measured.
+Posture: **committed**. The sidebar colour fills the sidebar and the window frame
+around the inset panel (about a fifth of the window). Everything else is
+restrained, and the accent is reserved for the one primary action, links, focus
+and selection.
 
-- **Primary, green-600 (#007650).** Approve, Send, Create. gray-25 on green-600
-  measures 5.53:1; hover goes to green-700 (7.90:1). It is never decoration.
-- **Sidebar, aub-850 (#3d1d3e)** with aub-900 for the workspace rail, the header
-  and hover rows. Channel and DM names are aub-300 (8.05:1), unread names are
-  aub-100 and bold (12.6:1). Dark appearance uses aub-950 and aub-975.
-- **Selected row, blue-600 (#0067ab)** with gray-25 text, 5.82:1, as in the
-  classic theme. Links are blue-600 on the pane (5.82:1) and blue-300 in dark
-  (10.49:1). The focus ring is blue-600 in light and blue-300 in dark.
-- **Presence, green-500.** A filled dot means the agent is working right now
-  and a hollow ring means it isn't, so the shape carries the state, not the
-  colour. A red badge with a count means it needs you; a stopped agent gets a
-  red "!" badge. Tooltips, VoiceOver labels and the quick switcher spell the
-  state out, so no state lives in a dot colour alone.
-- **Pane.** gray-25 (#fdfcfd), never pure white. Text gray-900 (15.62:1), muted
-  gray-600 (5.89:1, and 5.41:1 on the gray-100 hover row). gray-500 is 3.89:1
-  and never carries text. Dark: gray-950 pane, gray-100 text (16.31:1), gray-400
-  muted (7.03:1; 6.19:1 on gray-900).
-- **Needs you, amber-100** behind the message, amber-800 text on the label
-  (10.62:1). Dark: amber-900 with amber-200 (11.86:1). Amber marks only an
-  open question in #review and the DM message an agent is waiting on, never
-  a post that is merely new.
-- **Open thread, blue-600 at 8%** (`open-tint`, #e9f0f7 on the pane): the post
-  whose thread is open gets this neutral selected tint, not amber. "Sent back"
-  and "Answered" are neutral pills; green stays for Approve.
-- **Avatars.** Claude Code clay-600, Codex gray-800, Copilot indigo-600, each
-  with a gray-25 glyph (6.24:1, 11.55:1, 6.24:1). Provider identity is the avatar
-  colour plus its name; it is never the only signal.
-- **Badge, red-600** with gray-25 (6.43:1).
+**Derivation.** `ui/src/lib/theme.ts` turns a `ThemeDef` (sidebar, accent and
+Slack's optional selected, selected-text, presence and badge colours) into every
+token in OKLCH with culori:
 
-Shadcn mapping on the web: `--background` gray-25, `--foreground` gray-900,
-`--muted-foreground` gray-600, `--primary` green-600, `--primary-foreground`
-gray-25, `--accent` gray-100, `--border` gray-200, `--ring` blue-600,
-`--destructive` red-600, `--sidebar` aub-850. Dark tokens live on
-`[data-theme="dark"]`.
+- Neutrals take the sidebar's hue at chroma 0.002 to 0.016, so a Moss theme gets
+  green-tinted greys and Ember gets warm ones. Nothing is pure white or black.
+- Every foreground is pushed along its own lightness ramp by `legible()` until it
+  measures 4.5:1 against every surface it renders on (the pane, the muted fill
+  and raised cards), and filled colours are pushed by `fillFor()` until their
+  text measures 4.5:1. A custom theme therefore can't produce unreadable text.
+- The sidebar can be "coloured" (Slack) or "neutral" (Linear: the pane's own
+  greys, with the accent kept for selection).
 
-The **Settings window uses the native system accent**. It is a stock macOS
-window and should feel like one.
+**Presets.** Flock (aubergine `#3d1d3e`, green `#007650`), Aubergine (Slack's
+classic values, including its blue selection and red badge), Midnight, Moss,
+Ember, Slate, Ocean, Mono, and three light sidebars: Sand, Arctic and Blossom.
+Custom themes are edited swatch by swatch with a hex field, and themes import
+and export as Slack's comma-separated theme string, so a theme pasted from a
+Slack workspace works.
+
+**Roles (Flock preset, light; dark values in the front matter).**
+
+- **Primary, green `#017650`.** Send, Create, Start agent. `#fcfbfc` on it
+  measures 5.5:1. Hover goes 4% darker.
+- **Sidebar `#3d1d3e`.** Names are `sidebar-muted` and unread names are bold
+  `sidebar-foreground`; the selected row is `sidebar-selected`.
+- **Presence and state.** Each state has its own shape as well as its colour: a
+  solid green dot while working, an amber diamond when it is waiting on you, a red
+  dot with a cross when it stopped on an error, and a hollow ring when idle. The
+  dot carries the state's name for screen readers, the header pill says it in
+  words, and the inbox groups by it. One name per state everywhere: "Working",
+  "Needs you", "Stopped on an error", "Idle".
+- **Needs you, `warning-tint`** behind the question an agent is waiting on, with
+  `on-warning-tint` text (7.6:1).
+- **Badge, red `#d73337`** with `#fcfbfc`: 4.60:1, the lowest measured pair in
+  the app. A screen reader hears ", 1 waiting on you", not "Inbox1".
+- **Avatars.** Claude Code clay, Codex graphite and Copilot indigo, each with its
+  own mark. Any agent, channel or Shepherd can have a custom photo instead; photos
+  get a 1px 10% outline.
 
 ## Typography
 
-- **Lato** (OFL, bundled in the app and loaded on the web): Regular, Bold and
-  Black, plus Italic. Messages 15/22, sender names Black 15, channel title Black
-  18, sidebar items 15 with a 28px row, meta 12 with tabular figures.
-- **SF Mono** in the app and `ui-monospace` on the web for paths, commands and
-  code blocks, at 12–13px.
-- The web display size is fluid, 64px at 1440 and 40px at 390. The token records
-  the maximum because the linter refuses `clamp()`.
-- Nothing is set in capitals or letter-spaced. Sidebar section headers
-  ("Channels", "Direct messages") are sentence case, as Slack sets them.
+- **Inter Variable** (OFL, bundled): 400 for text, 500 for controls, 600 for
+  names and titles. Nothing is set in capitals or letter-spaced; sidebar sections
+  ("Starred", "Channels", "Direct messages") are sentence case.
+- **The 13px base.** `html { font-size: 13px }`, so Tailwind's rem spacing is
+  scaled to a desktop app. The text steps are pinned in px so the smaller root
+  doesn't shrink them: `text-xs` is 12px, `text-sm` 13px and `text-base` 14px.
+  Nothing a person reads is below 12px; only count badges, kbd hints and avatar
+  initials sit at 11px. Geometry that must line up with native chrome (the
+  48pt header and the 80pt traffic-light inset) is in px divided by the page
+  zoom (`--head`, `--lights-w`), so headers stay centred on the traffic lights at
+  every ⌘+/⌘− zoom level.
+- **Messages** render through a sanitised Markdown pipeline (GFM, highlight.js,
+  `rehype-sanitize`): headings at 1.2/1.1/1em, tables, task lists, callouts,
+  copyable code blocks, file paths as chips that open in the editor, and
+  `@agent` mentions as chips with the agent's avatar.
 
 ## Layout
 
-- **App.** A 70pt workspace rail, a 260pt sidebar, the conversation, and an
-  optional 400pt thread pane on the right. The conversation header is 49pt
-  with the channel name, its topic and a search field that opens ⌘K.
-- **Messages.** A 36pt rounded-square avatar in a 56pt gutter, sender and time
-  on one line, text below. Day dividers are a rule with a centred pill that
-  sticks under the header.
-- **Web.** A 1200px max width. The hero is the app window, built in HTML from
-  the same tokens, with the #review post live inside it.
-- **Targets.** 44px on the web. The app uses 28pt controls (the macOS regular
-  size) with rows at least 28pt tall, because it is pointer-first and dense.
+- **Window.** A transparent-titlebar `NSWindow` hosting one `WKWebView`. The
+  sidebar (248pt, resizable from 200 to 380, collapsible with ⌃⌘S) sits on the
+  frame colour, and the content is an inset panel with a 12pt radius and a
+  hairline ring. In fullscreen the panel goes edge to edge.
+- **Header.** 48pt, with the title, a one-line status ("1 needs you · 3
+  working") and, on the right, at most two actions.
+- **Measure.** Conversations are capped at a 760px column, centred.
+- **Split.** Any conversation can open beside another ("Open beside" in its
+  menu). Mission control opens Shepherd beside whatever you're reading.
+- **Layouts (Settings → Layout).** Slack (coloured sidebar, one conversation),
+  Linear (neutral sidebar, compact rows, agents grouped by project), Mission
+  control (grouped by state with previews, Shepherd beside) and Focus (sidebar
+  tucked away, 15px messages, no inset). Each is a starting point; density,
+  grouping, previews, inset, message size and the sidebar's sections can each be
+  changed afterwards, and sections can be reordered or hidden.
+- **Targets.** The app is pointer-first and dense: 28pt rows and controls (the
+  macOS regular size), with hover rows filling the full width. The minimum
+  window is 720×480.
 
 ## Elevation & Depth
 
-- The window is flat. The sidebar is set off by colour, not shadow.
-- The review card is the one bordered block: a 1px gray-200 border (a real
-  border, because it reads as an attachment) and a 4px left rule in the agent's
-  avatar colour.
-- The hover toolbar, the ⌘K switcher and menus float: a ring of gray-900 at 8%
-  plus `0 4px 12px` gray-900 at 12%, over a transparent border.
+- The panel sits on the frame with a 1px dark ring at 30%.
+- Cards and inputs use a 1px ring at 8% plus a 1px shadow at 4% over a
+  transparent border. Menus, popovers and dialogs use the same ring plus a
+  `0 12px 32px` float shadow.
+- Real borders appear only on dividers, inputs and the composer.
+- The dialog scrim is the backdrop at 10%, with no blur, so the conversation
+  stays legible behind ⌘K.
+- A pick-one card (theme, layout, provider) shows it is chosen the same way
+  everywhere: a 2px primary ring and a check.
 
 ## Shapes
 
-Avatars 8pt (4pt at 20pt), controls and the composer 8pt, sidebar rows 6pt
-inside 8pt of sidebar padding, reaction pills fully round, sheets 12pt. The
-composer's inner send button is 4pt inside an 8pt box with 4pt of padding, so
-the radii stay concentric.
+Avatars 4–5pt at 16–20pt, 8pt at 32pt; rows and controls 6pt; cards 8pt;
+composer, dialogs and the inset panel 12pt. The composer's send button is 6pt
+inside a 12pt box with 6pt of padding, so the radii stay concentric.
 
 ## Components
 
-- **Sidebar row.** 28pt tall, 16pt left inset, `#` or avatar, name, then a
-  presence dot or a badge on the right. Unread rows are bold aub-100. Muted
-  rows are aub-300 at reduced emphasis and never badge.
-- **Message row.** Hover fills gray-50 and shows the floating toolbar (react,
-  reply in thread, open in terminal, more). Agent work between messages is one
-  collapsed line ("Edited 3 files, ran 5 commands") that expands in place.
-- **Review card.** Headline (Black 15), summary (2 lines), a bordered
-  attachment listing the first three files with an "and N more" disclosure,
-  the counts and duration, and the action row. On the web, Approve and the
-  "Approved. Reopen" pill replace each other and keyboard focus follows. Status reads as a reaction pill:
-  a check for approved, a speech bubble for "changes requested", and a thread
-  footer "N replies, last reply 5m ago".
-- **Standup message.** Posted by "Standup" at the scheduled time: a one-line
-  headline ("4 agents shipped, 1 needs you"), then one section per agent with
-  its avatar, Done, Now and Blocked.
-- **Composer.** An 8pt rounded box with a 1px gray-300 border that darkens on
-  focus. Return sends, Shift-Return adds a line. The send button turns green
-  only when there is text. When an agent is open in a terminal or editor,
-  the composer is replaced by a notice and an **Open in Terminal** button:
-  Flock never types into someone else's live session.
-- **Typing indicator.** "Claude Code is working · Editing cart.ts" under the
-  last message, with three dots that fade in sequence (a fade only, under
-  reduced motion).
+- **Sidebar row.** 28pt, avatar or `#`, the name (renamed names win), then a
+  presence dot or a badge. Unread rows are bold. Rows that Shepherd started carry
+  a small tinted Shepherd tile with the tooltip "Started by Shepherd". Every row
+  has the same right-click menu: Open beside, Rename, Set photo, Star, Mute, Copy
+  resume command, Reveal folder, and Hide from sidebar.
+- **Inbox.** Agents grouped by state in this order: Needs you, Stopped on an
+  error, Working, Finished. Each row shows the agent's own last line.
+- **Day pills.** Each day's messages are their own section, so a sticky
+  "Today" pill only sticks within its day and pills never stack.
+- **Turn.** Your prompt, the WorkSummary line (live: "Working 2m · Editing
+  cart.ts" with a slow spinner), then the answer. A long answer leads with the
+  digest card.
+- **Composer.** Return sends, Shift-Return adds a line, and a message sent to a
+  busy agent waits above the composer ("1 message waiting until Passkey sign-in finishes") and can be cancelled. When the session is
+  open in a terminal, Flock types into that terminal (Terminal.app and iTerm2 by
+  Apple Events, tmux by `send-keys`, WezTerm and kitty by their CLIs). For
+  terminals that can't be scripted (Ghostty, Warp, Alacritty, an editor's panel)
+  the composer offers **Continue here**, which resumes the session in Flock.
+- **Shepherd.** A pinned DM above the channels. It runs as a Claude Code (or
+  Codex or Copilot) session in `~/.config/flock/shepherd` with the `flock` CLI on
+  its path, so it can list, read, start, message, wait on, stop, rename and hide
+  agents, post a standup and notify you. It can also edit Flock's interface (the
+  `ui/` source, or `custom.css` and `custom.js` for a lighter touch) and reload it.
+  A periodic check-in lets it act without being asked; its standing orders are
+  editable in Settings.
+- **#standup.** At the scheduled time (or on demand) each active agent's turns
+  since the last standup are summarised as Done, Now and Blocked.
+- **Project channels.** One per working folder, listing finished results newest
+  first. There is no approval step; full-auto work doesn't need one.
+- **⌘K search.** Searches agent names, renamed titles, projects, every message,
+  and the files each agent touched, ranked with matches highlighted, plus
+  actions ("New Claude Code agent", "Open settings", "Theme: Ocean").
 
 ## Motion
 
-- Curve `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, 150ms for presses and
-  hovers, 200ms for the thread pane and sheets, 150ms exits.
-- The one authored moment: a new #review post slides in 8pt and fades over
-  200ms. Under reduced motion it only fades.
-- Nothing animates on keyboard-driven or hundred-a-day actions: switching
-  channels, sending, approving.
-- Times read in minutes ("5m"), never ticking seconds.
+- Tokens: `--dur-fast` 150ms, `--dur` 200ms, `--dur-slow` 300ms, with
+  `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`. Exits are faster than entries.
+- Menus, popovers and selects: 150ms in and 100ms out, from their trigger
+  (`--transform-origin`). Dialogs: 200ms in and 150ms out, centred, because a
+  modal belongs to the window, not a trigger. Tooltips: a 500ms intent delay, then
+  150ms in and 75ms out at a 0.98 scale.
+- Presses scale to 0.96 over 150ms, only under `motion-safe`, never when disabled.
+- The one authored moment: a new message rises 12px with a 4px blur over 300ms.
+  Under reduced motion it only fades.
+- Nothing animates when you switch conversations, send, or move the selection
+  with the keyboard. The sidebar and split resize update live while dragging,
+  with no easing.
+- Indeterminate spinners (2.4s, `animate-spin-slow`) only run under
+  `motion-safe`. The working dot doesn't pulse: the spinner and the shimmer on the
+  live step already say it is working, and a dot that loops forever is noise.
+
+## Flexibility
+
+- **Rename, hide and photo** for every DM, channel and Shepherd, from the
+  context menu, the header or `flock rename|hide|show`.
+- **Mod API.** `window.flock` exposes `state`, `route`, `navigate`, `prefs`,
+  `setPrefs`, `on(event)`, `toast`, `command` (adds a ⌘K command), `theme` (adds a
+  theme), and `call`/`act` for any bridge method. `~/.config/flock/custom.css` and `custom.js` load after the app
+  and reload with `flock ui reload`.
+
+## The site
+
+`web/` is a Persuade surface in the same world. It uses the same aubergine band,
+green primary and Inter (variable, `cv11` and `ss03`), with semibold headings
+tracked in: display -0.035em at a 1.04 line height, headlines -0.025em.
+
+- **Pictures are the product.** Every image is a screenshot of the real
+  interface on demo data, in light and dark, swapped with
+  `prefers-color-scheme` through `<picture>`. An earlier HTML replica of the
+  window was dropped: it drifted from the app and took nearly 2,000 lines to
+  maintain.
+- **Depth.** Shots on the page take `shadow-window`. Shots on the aubergine band
+  take `shadow-shot-band`, which adds a light 2px hairline outside the dark ring,
+  because the band is the same colour as the app's sidebar and the window's edge
+  would otherwise disappear into it.
+- **The one authored moment** is the hero's staged entrance (`.arrive`): the
+  headline, the line and buttons, then the screenshot, 100ms apart, each rising
+  12px with a 4px blur over 300ms. Under reduced motion they only fade.
+- **The OG image** is drawn in the same world with Satori: the mark, the
+  headline, and Shepherd's status table. Satori can't read CSS variables, so its
+  colours come from `lib/design.ts`.
+- **The 404** is a channel that doesn't exist, answered by Flock.
+- **Lowest contrast pair on the site:** muted text `#676167` on the surface band
+  `#f4f2f4`, 5.41:1 (light). In dark it is the primary button, `#fdfcfd` on
+  `#017650`, 5.53:1. Measured at 1440 and 390 on `/` and the 404.
+- **Keyboard.** All ten Tab stops on `/` have a name and a ring, starting with a
+  skip link. The two scrollable code blocks are focusable.
 
 ## Do's and Don'ts
 
-- Do keep every agent thread a direct message, and every finished result a
-  #review post.
-- Do say what an agent is doing in the typing line, in its own words.
-- Do keep green for the one primary action per surface.
-- Don't type into a session someone has open in a terminal or editor.
+- Do keep every agent a direct message and every finished answer in its project
+  channel.
+- Do let the agent's own words lead. Flock's digest is labelled "Flock's
+  summary", only appears on replies over 200 words, never on Shepherd's (it
+  already writes for you), and is one click from the original.
+- Do keep the accent for the one primary action per surface.
+- Do render agent output as sanitised Markdown. Don't render raw HTML from an
+  agent: it is untrusted input in a page that can drive your terminals.
 - Don't use cards as layout, eyebrows, gradient text or emoji as icons.
-- Don't invent numbers on the web page. It shows the app, not metrics.
 
 ## Verification notes
 
-- **Renders.** The Mac app renders every screen light and dark from demo data
-  (`swift run Flock --snapshot <dir>`, 36 captures). The web page was captured
-  at 1440, 768 and 390, light and dark, with the thread, the Changes dialog,
-  the Terminal popover, an answered question, an approved post and the 404
-  open. No element passes the viewport or the frame that holds it.
-- **Lowest contrast pairs.** Web: blue-600 links on the open-thread tint,
-  5.18:1 (#0067ab on #e9f0f7). Mac: gray-600 muted text on the gray-100 hover
-  row, 5.41:1. Measured with `contrast.mjs` on every open state in both
-  schemes, zero failures. The hero's message pane scrolls, so it was measured
-  with its panes expanded: text scrolled out of that pane is clipped, and the
-  tool otherwise measures it against the aubergine band behind the window.
-- **Keyboard.** Every Tab stop on the page draws a ring and has a name. Escape
-  closes the Changes dialog, the Terminal popover and the thread pane, and
-  focus returns to the control that opened each. The button's `outline-none`
-  was removed because in Tailwind 4 it cancelled the focus ring.
-- **Known lint findings.** sloplint gate 20 (no Hallmark stamp) is hallmark's
-  own bookkeeping. Its WARN 58 on the 11-word h1 is kept: the two lines are the
-  product's thesis. The motion scan scores 84; its two "dropdown has no
-  transition" findings (`ui/dialog.tsx`, `ui/popover.tsx`) are false positives,
-  because both animate through Base UI's `data-starting-style` and
-  `data-ending-style`, with opacity and a 0.96 scale over 200ms in and 150ms out.
-- **Accepted.** The sticky "Today" pill sits over the text scrolling beneath
-  it, as Slack's does. The live hero scrolls to the newest post as it arrives,
-  so the top post can be partly scrolled off.
-- **Review.** A fresh-eyes reviewer with no build context gave round 1 a
-  `fix` verdict with 12 findings. All 12 were fixed on the Mac and the web,
-  and round 2 returned `ship`. Its two LOW notes were fixed after that:
-  - In a narrow thread pane the branch drops to its own line (with a tooltip)
-    instead of shrinking to "fix…ch".
-  - The file disclosure reads "Show fewer" when open on both platforms.
-    Message text keeps "Show less", because files are counted and text isn't.
-- **Production.** https://flock-flame.vercel.app was probed live at 1440 and
-  390: no sideways scroll and no spill. Its 30 Tab stops all draw a ring and
-  have a name.
+- **Renders.** 28 states captured from the demo data at 1440, 1024 and 768
+  (`npm run dev` in `ui/` serves the same UI against a mock bridge), light and dark: inbox, sidebar at 2x, Shepherd, DMs, digest, needs-you
+  and error turns, standup, project channel, all four Settings pages, search
+  (empty and with a query), new agent, split, collapsed sidebar, Linear layout,
+  the context menu and the Changes dialog.
+- **Lowest contrast pair.** The badge count, `#fcfbfc` on `#d73337`, 4.60:1.
+  Subtle text (times, counts) is 5.0:1 on the pane in light and 5.29:1 in dark.
+  Measured with `contrast.mjs` in both schemes on every route and on the Sand,
+  Arctic, Blossom, Aubergine, Midnight and Mono themes, zero failures. Text that
+  sits below a scrolled panel's clip is measured against the frame and flagged;
+  those are false positives.
+- **Keyboard.** All 30 Tab stops on the inbox have a name and draw a ring. The
+  sidebar and split resize handles draw a 2px accent line on focus, instantly,
+  and move with the arrow keys. Escape closes search, dialogs and menus.
+- **Review.** A fresh-eyes reviewer gave round 1 fifteen findings, all fixed, and
+  round 2 a **ship** verdict. Its one LOW (icons in search results sized by a
+  parent selector) is fixed.
+- **Known lint findings.** sloplint gate 20 (no Hallmark stamp) is hallmark's own
+  bookkeeping. On the site, WARN 54 (section labelled by a component) is a false
+  positive because `Intro` and `Copy` render the `h2` the section points at. WARN
+  58 on the 11-word headline is deliberate: the two sentences are the product. WARN F1 on the "Group by"
+  label is a false positive (it labels a Select). The motion scan scores 83: its
+  "Dialog has no transition" finding on ⌘K is a false positive (it uses
+  `DialogContent`, which fades and scales), "dialog grows from its centre" is
+  deliberate, and the tooltip delay lives on the provider.
